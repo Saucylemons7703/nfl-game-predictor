@@ -116,8 +116,12 @@ server-side secret settings.
   home-field overrides do not change an official game's venue. A custom matchup
   uses the selected home team's venue metadata and supports swapping teams.
 - **Player Lines:** an always-visible section below team stats/reasons, shown for
-  scheduled games. Category pills and a source selector control real available
-  lines. Each card has a source-backed portrait or initials fallback, its book
+  scheduled games. Category pills and a source selector choose what to load.
+  A credit warning and **Load player predictions** button gate all paid requests;
+  game/category/source changes require another click, even on returning to an
+  earlier choice. The shared site/API credit counters, last usage-check time and
+  monthly reset date stay visible before loading. Each loaded card has a
+  source-backed portrait or initials fallback, its book
   line, model estimate, and one large **OVER**, **UNDER**, or **NO LEAN** result.
   Larger portraits, softly tinted backgrounds and accent borders distinguish
   Over in green, Under in orange, and No Lean in gray. Color denotes direction, not
@@ -137,16 +141,33 @@ mean the model has measured every injury's impact.
 
 ## Loading speed and credits
 
-Loading a scheduled game's Player Lines, changing category/source, or its Refresh
-button can request odds. Browsing the carousel does not select a game or request
-odds. One-minute clock checks and changing weather or other advanced settings do
-not poll odds. Category/source preferences persist when changing games or modes.
+Only clicking **Load player predictions** can request paid odds. Initial visits,
+changing games/categories/sources, carousel browsing and one-minute clock checks
+never load paid lines. Category/source preferences persist when changing games
+or modes; a changed selection needs another explicit click. Once loaded, weather
+and lineup changes can recalculate the model using the already-loaded quote.
 The committed game ID is stored separately from picker widgets so their reruns
 cannot reset the selected matchup. Identical requests share a 15-minute
-server cache. Refresh respects that cache; it does not force unlimited calls.
+server cache. The load button respects that cache; it does not force unlimited calls.
 Provider rate-limit retry periods pause requests. Data & model notes shows the
 provider's used/remaining credit headers, prices, timestamps and push probabilities.
 Stale quotes receive no current model lean.
+
+A free event-list request also checks provider credit usage, shared across
+visitors for 60 seconds. The counter shows the last verified API balance and
+the smaller balance available under the site's owner ceiling. Counts include
+all visitors and any other usage covered by the provider's account headers.
+Missing or invalid counts, or a snapshot from a previous UTC month, show an
+unavailable balance rather than inventing a number. A failed free check can
+retain the last verified balance, labeled with its original check time.
+Invalid/missing usage headers do not refresh the verification timestamp. A just-completed paid request
+updates the visible balance in the same render.
+
+The provider documents resets on the first of each month but supplies no exact
+reset timestamp in its usage headers. Display the calendar reset date and
+approximate days, not a precise hourly countdown. On the first itself, say reset
+day is today. [Provider reset FAQ](https://the-odds-api.com/manage/faqs.html) and
+[free event/usage documentation](https://the-odds-api.com/liveapi/guides/v4/#get-events).
 
 Public hosting also checks an owner-configurable monthly ceiling, default **400**
 provider-reported credits used. This is an account-usage ceiling, not 400 credits

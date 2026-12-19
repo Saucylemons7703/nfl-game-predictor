@@ -31,7 +31,7 @@ def configured_key():
         return ''
 
 
-@st.cache_data(ttl=3600, max_entries=2, show_spinner=False)
+@st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_events(api_key):
     return odds.request('/events', {}, api_key)
 
@@ -151,35 +151,69 @@ def model_number(row, name):
         return 0.0
 
 
+def show_credits(zone, usage_error=False):
+    status = odds.credit_status(odds.quota_snapshot(), data.now_utc().astimezone(zone))
+    site = '—' if status['site_remaining'] is None else f"{status['site_remaining']:,}"
+    api = '—' if status['api_remaining'] is None else f"{status['api_remaining']:,}"
+    reset = status['reset_date']
+    reset_label = f"{reset:%B} {reset.day}, {reset.year}"
+    days = 'Reset day today' if status['reset_days'] == 0 else f"About {status['reset_days']} days"
+    st.html(f'<div class="credit-strip" aria-label="Shared odds credits">'
+        f'<div><small>SHARED SITE CREDITS AVAILABLE</small><strong>{site}</strong><span>{odds.monthly_credit_limit():,} monthly usage ceiling</span></div>'
+        f'<div><small>API CREDITS REMAINING</small><strong>{api}</strong><span>Shared across all visitors</span></div>'
+        f'<div><small>MONTHLY RESET DATE</small><b>{reset_label}</b><span>{days} · timing approximate</span></div></div>')
+    if status['checked_at']:
+        st.caption('Last usage check: ' + source_time(status['checked_at'], zone) +
+                   '. Provider resets on the 1st; an exact reset time is not supplied.')
+    else:
+        st.caption('Current credit balance is unavailable. No balance is assumed; the monthly reset is on the 1st.')
+    if usage_error:
+        st.caption('The free usage check could not complete. Any displayed balance is the last verified snapshot.')
+
+
 def render(game, season, sources, teams, completed, conditions, unavailable,
            team_prediction, evaluation, zone):
+    key = configured_key()
+    # Free event discovery also reports usage; share it for 60 seconds across viewers.
+    usage = get_events(key) if key else None
+    credit_panel = st.empty()
     locked = schedule.lock_reason(game, data.now_utc())
     if locked:
+        with credit_panel.container():
+            show_credits(zone, bool(usage and usage.get('error')))
         st.info(locked)
         return
     preferences = st.session_state.setdefault('line_preferences', {'category': 'Passing yards', 'book': 'DraftKings'})
-    context_column, source_column, refresh_column = st.columns([4, 2, 1], vertical_alignment='bottom')
+    context_column, source_column = st.columns([4, 2], vertical_alignment='bottom')
     with context_column:
         st.markdown(f"**{game['away_team']} @ {game['home_team']}**")
         st.caption(source_time(game['kickoff'].isoformat(), zone))
     with source_column:
         book_name = st.selectbox('Line source', list(odds.BOOKS), index=list(odds.BOOKS).index(preferences['book']), key='prop_book')
-    key = configured_key()
-    with refresh_column:
-        refresh = st.button('Refresh', key='refresh_lines', disabled=not key, help='Checks this category using the shared 15-minute cache.')
     category = st.pills('Stat category', list(odds.MARKETS), default=preferences['category'], key='prop_category') or preferences['category']
     preferences.update(category=category, book=book_name)
-    if not key:
-        st.info("The site's odds feed is not connected. Live lines are unavailable.")
-        return
     market, field, kind = odds.MARKETS[category]
     book = odds.BOOKS[book_name]
     request_id = (game['game_id'], market, book)
     boards = st.session_state.setdefault('line_boards', {})
-    if refresh or st.session_state.get('active_line_request') != request_id:
-        st.session_state['active_line_request'] = request_id
+    if st.session_state.get('line_selection') != request_id:
+        st.session_state['line_selection'] = request_id
+        st.session_state['approved_line_request'] = None
+    st.warning('Loading fresh lines may use 1 shared API credit. Cached lines use 0 additional credits. Credits are shared by all visitors.')
+    load = st.button('Load player predictions', key='load_predictions', type='primary', disabled=not key)
+    if load:
+        st.session_state['approved_line_request'] = request_id
         with st.spinner('Checking this category…'):
             boards[request_id] = load_response(game, market, book, teams, key)
+    # Render after the click so the counter includes the just-completed request.
+    with credit_panel.container():
+        show_credits(zone, bool(usage and usage.get('error')))
+    if not key:
+        st.info("The site's odds feed is not connected. Live lines are unavailable.")
+        return
+    if st.session_state.get('approved_line_request') != request_id:
+        st.caption('Choose a game, category and source, then click Load player predictions. No player lines load automatically.')
+        return
     response = boards.get(request_id)
     if not response:
         return
@@ -245,7 +279,7 @@ def render(game, season, sources, teams, completed, conditions, unavailable,
         if quota:
             st.write(f"Odds credits: {quota.get('remaining', '—')} remaining / {quota.get('used', '—')} used. Last provider request cost {quota.get('last', '—')}.")
         st.caption(f"Site credit ceiling: {odds.monthly_credit_limit()} provider-reported credits used this month. Shared across visitors; only the site owner can configure this limit.")
-        st.caption('Selecting a game, changing category/source, or requesting Refresh can load odds. Browsing the carousel does not. Shared caches prevent repeat charges within their 15-minute lifetime. Clock checks and advanced settings do not poll odds.')
+        st.caption('Only clicking Load player predictions can request paid odds. Changing game/category/source requires another click. Free usage checks share a 60-second cache; identical line requests share a 15-minute cache. Clock checks never reload paid lines.')
         if weekly:
             st.caption(f"nflverse player stats · {season} · source updated {source_time(weekly.get('updated_at'), zone)} · retrieved {source_time(weekly.get('fetched_at'), zone)}")
         if snap_feed:

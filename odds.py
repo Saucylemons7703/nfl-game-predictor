@@ -1,6 +1,6 @@
 """The Odds API adapter. Credentials and HTTP requests stay on the server."""
 
-from datetime import datetime
+from datetime import date, datetime, timezone
 from email.utils import parsedate_to_datetime
 import os
 import re
@@ -42,6 +42,28 @@ def monthly_credit_limit():
         return 400
 
 
+def credit_status(quota, now):
+    """Provider counts are a dated snapshot; reset day has no promised timezone."""
+    reset = date(now.year + (now.month == 12), now.month % 12 + 1, 1)
+    if now.day == 1:
+        reset = now.date()  # Today is reset day; don't invent an exact reset hour.
+    result = {'used': None, 'api_remaining': None, 'site_remaining': None,
+              'checked_at': None, 'reset_date': reset, 'reset_days': (reset - now.date()).days}
+    try:
+        checked = datetime.fromisoformat(quota['checked_at'])
+        used, remaining = quota['used'], quota['remaining']
+        current_month = now.astimezone(timezone.utc).strftime('%Y-%m')
+        if (checked.tzinfo is None or checked > now or
+                checked.astimezone(timezone.utc).strftime('%Y-%m') != current_month or
+                not isinstance(used, int) or not isinstance(remaining, int) or min(used, remaining) < 0):
+            return result
+    except (KeyError, TypeError, ValueError):
+        return result
+    result.update(used=used, api_remaining=remaining,
+        site_remaining=max(0, min(remaining, monthly_credit_limit() - used)), checked_at=checked.isoformat())
+    return result
+
+
 def request(path, params, api_key):
     """No automatic retries or raw provider errors that could expose credentials."""
     global _backoff_until
@@ -50,7 +72,7 @@ def request(path, params, api_key):
             return {"error": "The provider asked us to wait. Please try again later."}
         # Event discovery is free and can observe a new monthly quota after reset.
         if path != '/events':
-            if 'used' not in _quota:
+            if credit_status(_quota, data.now_utc())['used'] is None:
                 return {"error": "Odds usage could not be verified. Check event discovery before loading paid markets."}
             if _quota['used'] >= monthly_credit_limit():
                 return {"error": "The site's monthly odds credit limit has been reached. Team predictions remain available."}
@@ -59,15 +81,19 @@ def request(path, params, api_key):
         try:
             response = requests.get(BASE + path, params=params, timeout=15,
                                     headers={"x-api-key": api_key}, allow_redirects=False)
+            reported = {}
             for header, label in (("x-requests-remaining", "remaining"),
                                   ("x-requests-used", "used"), ("x-requests-last", "last")):
                 value = response.headers.get(header)
                 if value is not None:
                     try:
-                        _quota[label] = int(value)
+                        parsed = int(value)
+                        if parsed >= 0:
+                            reported[label] = parsed
                     except ValueError:
                         pass
-            _quota["checked_at"] = data.now_utc().isoformat()
+            if 'used' in reported and 'remaining' in reported:
+                _quota.update(reported, checked_at=data.now_utc().isoformat())
             if response.status_code == 429:
                 retry = response.headers.get("Retry-After", "60")
                 try:

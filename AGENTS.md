@@ -28,8 +28,12 @@ before changing a subdirectory.
   with larger portraits and subtle directional card tints. Carousel scrolling,
   swiping and arrows browse locally; only clicking a card/View matchup or Enter
   commits a selection. Keep that committed game ID outside picker widget state.
-  Load lines on the initial scheduled game, committed matchup/category/book
-  changes or Refresh; never poll odds on clock reruns or local browsing. Label
+  Never automatically load player lines: require Load player predictions for
+  each selected game/category/book, including returning to a previous selection.
+  Show the shared-credit warning before the button and a visible site/API balance
+  with last-check time and monthly reset date. Free event/usage checks share a
+  60-second cache; paid quotes retain the 15-minute cache. Never poll paid odds
+  on clock reruns, selections, local browsing or advanced settings. Label
   last-five results with W/L/T meanings and oldest-to-newest ordering.
 - Approved player workload assumptions: a top-two target earner out gives one
   receiving boost up to 10%; the leading RB out gives the next available RB up

@@ -20,6 +20,7 @@ def offline(monkeypatch, feeds):
     monkeypatch.setattr(data, 'load_sources', lambda season: feeds)
     monkeypatch.setattr(assets, 'images', lambda urls: {})
     monkeypatch.setattr(prop_ui, 'configured_key', lambda: '')
+    monkeypatch.setattr(prop_ui, 'get_events', lambda key: {'error': 'Offline usage check unavailable'})
 
 
 def group(app, key):
@@ -99,18 +100,44 @@ def test_visible_player_lines_keep_selected_game_and_do_not_poll(monkeypatch, fe
     monkeypatch.setattr(prop_ui, 'load_response', unavailable)
     app = AppTest.from_file(APP).run(timeout=20)
     assert not app.exception
+    assert not calls
+    assert any('shared API credit' in item.value for item in app.warning)
+    html = ''.join(item.value for item in app.get('html'))
+    assert 'SHARED SITE CREDITS AVAILABLE' in html
+    assert 'API CREDITS REMAINING' in html
+    assert 'January 1, 2027' in html
+    app.run()
+    assert not calls
+    app.button(key='load_predictions').click().run()
     assert len(calls) == 1
     app.run()
     assert len(calls) == 1
     app.selectbox(key='game_finder').set_value('2026_15_CHI_BUF').run()
+    assert len(calls) == 1
+    app.button(key='load_predictions').click().run()
     assert calls[-1][0] == '2026_15_CHI_BUF'
     group(app, 'prop_category').set_value('Receiving yards').run()
+    assert calls[-1][1] == 'player_pass_yds'
+    app.button(key='load_predictions').click().run()
     assert calls[-1][:2] == ('2026_15_CHI_BUF', 'player_reception_yds')
     app.selectbox(key='game_finder').set_value('2026_15_CIN_CAR').run()
     group(app, 'prop_category').set_value('Rushing yards').run()
+    assert calls[-1][0] == '2026_15_CHI_BUF'
+    app.button(key='load_predictions').click().run()
     assert calls[-1][:2] == ('2026_15_CIN_CAR', 'player_rush_yds')
     assert app.session_state['selected_game_id'] == '2026_15_CIN_CAR'
     before = len(calls)
+    app.selectbox(key='advanced_2026_15_CIN_CAR_form').set_value('Last 5 games').run()
+    assert len(calls) == before
+    app.selectbox(key='prop_book').set_value('FanDuel').run()
+    assert len(calls) == before
+    assert app.session_state['approved_line_request'] is None
+    app.button(key='load_predictions').click().run()
+    assert calls[-1][2] == 'fanduel'
+    before = len(calls)
+    app.selectbox(key='prop_book').set_value('DraftKings').run()
+    assert len(calls) == before
+    assert app.session_state['approved_line_request'] is None
     app.run()
     assert len(calls) == before
     # Changing modes removes the picker widget, but preserves the chosen game.
@@ -119,7 +146,7 @@ def test_visible_player_lines_keep_selected_game_and_do_not_poll(monkeypatch, fe
     group(app, 'matchup_mode').set_value('Scheduled games').run()
     assert app.selectbox(key='game_finder').value == '2026_15_CIN_CAR'
     assert len(calls) == before
-    app.button(key='refresh_lines').click().run()
+    app.button(key='load_predictions').click().run()
     assert calls[-1][0] == '2026_15_CIN_CAR'
     assert len(calls) == before + 1
     html = ''.join(item.value for item in app.get('html'))
