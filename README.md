@@ -1,5 +1,9 @@
 # NFL Game Predictor
 
+[**Try the live app →**](https://nfl--predictor.streamlit.app/)
+
+Open the website in your browser; no installation is required.
+
 A Python/Streamlit website for exploring current-season NFL games. Choose a
 matchup, see its estimated score and win probabilities, then browse its player
 lines directly below the team analysis. Defaults use season-to-date team form,
@@ -62,11 +66,10 @@ also set `ODDS_MONTHLY_CREDIT_LIMIT = "400"` in that private settings panel;
 400 is the default. Save and deploy. Without a privately configured odds key,
 team predictions work and Player Lines explains that its feed is unavailable.
 
-The deployed app receives a real `streamlit.app` address. Share that address and
-add it to this README/repository About section once deployment succeeds; no
-example address is presented as a working demo here. Visitors use the site
-without receiving permission to edit the repository. Their scenarios are kept
-in their own sessions. Editing a downloaded copy or a fork changes their copy.
+The deployed app is live at [nfl--predictor.streamlit.app](https://nfl--predictor.streamlit.app/).
+Visitors use the site without receiving permission to edit the repository.
+Their scenarios are kept in their own sessions. Editing a downloaded copy or a
+fork changes their copy.
 
 Cloud setup reference: [official deployment instructions](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy).
 
