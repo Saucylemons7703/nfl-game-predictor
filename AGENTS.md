@@ -1,0 +1,135 @@
+# NFL Game Predictor project rulebook
+
+These instructions apply to every prompt and change anywhere in this repository.
+The user's current instructions take precedence. Read applicable nested instructions
+before changing a subdirectory.
+
+## Current setup gate and learning constraints
+
+- The user requested this rulebook and a strict root .gitignore before further
+  feature work. After creating these two files, stop and ask for the preferred
+  technology stack and NFL/odds data sources. Do not implement features, migrate
+  frameworks, subscribe to APIs, or deploy until these choices are resolved.
+- Once the user resolves a choice, continue within that authorization; do not
+  repeatedly request the same approval.
+- The user has completed UCSC CSE 30. Prefer readable functions, loops, lists and
+  dictionaries. Explain unfamiliar libraries and separate model logic from UI
+  and data access. Explain advanced stack tradeoffs before introducing them.
+- The existing application predates this rulebook. These are requirements, not a
+  claim that existing code already meets every requirement. Identify relevant
+  gaps before expanding a feature.
+
+## Security
+
+- Never hardcode sports API keys, database secrets, tokens or passwords.
+  Use server environment variables or the deployment platform's secret store.
+- Local credentials belong only in ignored secret files. Never ask the user to
+  paste keys into chat, commit them, expose them in frontend bundles, or print
+  them in logs, error messages, screenshots or URLs returned to users.
+- Fetch all external NFL data on the backend/server side, including schedules,
+  statistics, rosters, injuries, odds, props and related weather data. Keep
+  authenticated provider calls and credentials off the client.
+- Review the actual diff before committing. A .gitignore cannot protect a
+  hardcoded value inside a tracked file or remove already-tracked credentials.
+  If a real credential is found, avoid disclosing its value and address its
+  removal and rotation with the user.
+
+## Real data and honest modeling
+
+- Never leave fake team statistics, hardcoded scores, fabricated betting lines,
+  example results presented as live data, or TODO feature placeholders in code.
+- Use real, verifiable data structures and stable provider event, player and
+  market identifiers. Source-derived fixtures must record their provenance.
+- Missing data must be explicitly unavailable. Never silently substitute a
+  prior season, an old injury report, made-up odds or demonstration data.
+- Show source, season/week, coverage, source update time and retrieval time.
+  A retrieval timestamp is not proof that the underlying information is fresh.
+- Numeric model assumptions must be named, explained and evaluated; they must
+  not be presented as measured injury/weather effects without evidence.
+- Evaluate predictions using only information available before their cutoff.
+  Keep development backtests distinct from prospective or untouched tests.
+- User confidence ratings are subjective preferences, separate from measured
+  model confidence and probability calibration.
+
+## NFL schedules, time zones and locks
+
+- Account for bye weeks, Thursday/Saturday/Sunday/Monday games, overtime ties,
+  playoff rules, neutral venues, postponed/cancelled/rescheduled games, and the
+  season-year crossover in January/February.
+- Define the weekly slate by the provider's season, season type and NFL week,
+  rather than by the viewer's calendar week. Include the full slate with live,
+  finished and locked states. Do not invent bye-week matchups.
+- Automatically select the relevant NFL week and advance after that week's
+  actual slate is complete; account for postponed games and provider updates.
+  Support browsing adjacent weeks without silently changing the selected week.
+- Normalize kickoff timestamps to timezone-aware UTC on the server. When an
+  upstream source supplies Eastern time, convert it explicitly with daylight
+  saving rules. Convert UTC to the viewer's actual IANA timezone for display;
+  never hardcode one user's timezone for all viewers.
+- Treat missing/TBA kickoff times as unknown. Do not invent a kickoff time to
+  enable predictions or simulate a forecast timestamp.
+- Lock scheduled-game predictions, prop picks and saved pregame scenarios at
+  kickoff, enforced using server time on every relevant operation. A disabled
+  button or a stale cached page is not sufficient enforcement.
+- Keep recorded pregame predictions immutable after the lock. A custom,
+  unscheduled what-if simulation must be clearly separate and cannot unlock or
+  masquerade as a scheduled-game pregame prediction.
+- Treat overtime and ties correctly in outcomes, totals and settlement.
+  Explicitly distinguish NFL outcome probabilities from any market that treats
+  a tie as a push or void. Never assign tie probability in elimination playoffs.
+
+## Player and game props
+
+- Import actual available markets for the selected event and sportsbook. Do not
+  promise every possible market when a provider does not supply it.
+- Preserve the bookmaker, market, player/event identifiers, line, over/under
+  prices and market update timestamp. Explain missing or stale coverage.
+- Use target-specific player/game projections and appropriate uncertainty.
+  Do not derive every player prop from a team score or force an unjustified pick.
+- Compare the real line with the condition-adjusted model distribution. Show
+  Over, Under or No clear edge as appropriate, including the probability and a
+  concise reason. Distinguish a directional lean from an odds-adjusted edge.
+- Account for whole-number pushes, participation/void rules and overtime
+  inclusion according to the selected book's actual market rules.
+- Weather/lineup overrides must be labeled as scenarios. Keep absences already
+  reflected in recent form from being silently counted twice. Validate changes
+  before claiming that they improve accuracy.
+
+## Rate limits and reliability
+
+- Cache external API responses on the server with bounded, feed-appropriate
+  expiration. Share eligible caches across sessions; do not refetch full
+  schedules and all props on every widget change or page refresh.
+- Respect provider quotas, retry guidance and rate-limit responses. Use bounded
+  retries/backoff and prevent refresh buttons from bypassing provider limits.
+- Serve stale data only with clear age/status labels and an explicit policy.
+  Prediction locks must remain correct even when feeds or caches are stale.
+- Fetch only needed events, markets and books. Verify coverage and costs before
+  enabling large all-props or full-week requests.
+
+## Product design and distribution
+
+- End users should use the hosted interface without installing Python, Git or
+  VS Code. Keep developer startup commands out of the product flow.
+- Preserve the sports-broadcast direction: deep slate/charcoal, subtle gradients
+  using the selected teams' real primary colors, crisp facing logos, away @ home,
+  records, a team-colored split probability bar and aligned numeric typography.
+- Use green for favorable edges, amber for close calls and gray for locked or
+  finished games. Keep typography, spacing, motion and copy deliberate and
+  restrained. Avoid generic AI branding, hype and chatbot-style product copy.
+- Show primetime, divisional and weather-alert badges only when supported by the
+  underlying data. Pulse a live indicator only for a verified in-progress game.
+- Keep subjective pick-confidence controls separate from model outputs.
+- Ensure readable contrast, keyboard access, meaningful labels, responsive
+  layouts and reduced-motion support. Attribute data and assets appropriately.
+
+## Git hygiene and validation
+
+- Keep changes modular. Preserve user edits and avoid unrelated rewrites,
+  destructive cleanup, force pushes or commits containing credentials, local
+  databases, generated builds or dependency folders.
+- Run checks appropriate to the changed behavior. Verify kickoff boundaries,
+  week/season transitions, time zones, ties, missing feeds and rate-limit
+  behavior when those areas change. Never claim an unrun check passed.
+- After each step, explain which files changed, what behavior changed, how it was
+  checked, and any material limitations in concise, plain language.
