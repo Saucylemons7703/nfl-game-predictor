@@ -1,0 +1,180 @@
+"""Download current NFL data. The prediction math lives in model.py."""
+
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from io import StringIO
+from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import requests
+
+
+EASTERN = ZoneInfo("America/New_York")
+DISPLAY_ZONE = ZoneInfo("Asia/Kolkata")
+RELEASE = "https://github.com/nflverse/nflverse-data/releases/download"
+
+
+def current_season(now):
+    """January/February games belong to the previous fall's NFL season."""
+    today = now.astimezone(EASTERN).date()
+    return today.year - 1 if today.month <= 2 else today.year
+
+
+def text(value, default=""):
+    if value is None or pd.isna(value):
+        return default
+    return str(value)
+
+
+def team_code(value):
+    code = text(value).upper()
+    return {"LAR": "LA", "WSH": "WAS"}.get(code, code)
+
+
+def fetch_csv(url):
+    response = requests.get(url, timeout=20, headers={"User-Agent": "NFLGamePredictor/0.1"})
+    response.raise_for_status()
+    rows = pd.read_csv(StringIO(response.text)).to_dict("records")
+    modified = response.headers.get("Last-Modified")
+    if modified:
+        modified = parsedate_to_datetime(modified).isoformat()
+    return {
+        "rows": rows,
+        "url": url,
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": modified,
+        "error": None,
+    }
+
+
+def fetch_optional(url):
+    try:
+        return fetch_csv(url)
+    except (requests.RequestException, ValueError, pd.errors.ParserError) as error:
+        return {"rows": [], "url": url, "error": str(error), "updated_at": None}
+
+
+def load_sources(season):
+    urls = {
+        "games": f"{RELEASE}/schedules/games.csv",
+        "teams": "https://raw.githubusercontent.com/nflverse/nflverse-pbp/master/teams_colors_logos.csv",
+        "stats": f"{RELEASE}/stats_team/stats_team_week_{season}.csv",
+        "rosters": f"{RELEASE}/rosters/roster_{season}.csv",
+        "injuries": f"{RELEASE}/injuries/injuries_{season}.csv",
+        "players": f"{RELEASE}/stats_player/stats_player_reg_{season}.csv",
+        "stadiums": "https://raw.githubusercontent.com/greerreNFL/Stadiums/main/data/stadiums.csv",
+    }
+    # Download independent files together so opening the website is faster.
+    with ThreadPoolExecutor(max_workers=7) as pool:
+        results = list(pool.map(fetch_optional, urls.values()))
+    sources = dict(zip(urls, results))
+    if sources["games"]["error"]:
+        raise RuntimeError("The schedule feed could not be reached. Please try Refresh data.")
+    return sources
+
+
+def kickoff(game):
+    day = text(game.get("gameday"))
+    time = text(game.get("gametime"))
+    if not day:
+        return None
+    try:
+        # The schedule's kickoff times are US Eastern, including daylight saving.
+        return datetime.fromisoformat(f"{day}T{time or '23:59'}").replace(tzinfo=EASTERN)
+    except ValueError:
+        return None
+
+
+def season_games(rows, season):
+    games = []
+    for original in rows:
+        if original.get("season") != season or original.get("game_type") == "PRE":
+            continue
+        game = original.copy()
+        game["home_team"] = team_code(game.get("home_team"))
+        game["away_team"] = team_code(game.get("away_team"))
+        game["kickoff"] = kickoff(game)
+        if game["kickoff"] and game["home_team"] and game["away_team"]:
+            games.append(game)
+    return sorted(games, key=lambda game: game["kickoff"])
+
+
+def completed_games(games, now):
+    completed = []
+    for game in games:
+        if game["kickoff"] >= now:
+            continue
+        if pd.isna(game.get("home_score")) or pd.isna(game.get("away_score")):
+            continue
+        completed.append(game)
+    return completed
+
+
+def upcoming_games(games, now):
+    upcoming = []
+    for game in games:
+        if game["kickoff"] <= now:
+            continue
+        if not pd.isna(game.get("home_score")) or not pd.isna(game.get("away_score")):
+            continue
+        upcoming.append(game)
+    return upcoming
+
+
+def roster_for_team(rows, team, season):
+    players = {}
+    for row in rows:
+        if row.get("season") != season or team_code(row.get("team")) != team:
+            continue
+        if row.get("status") not in ("ACT", "RES", "INA", "DEV", "EXE"):
+            continue
+        player_id = text(row.get("gsis_id"), text(row.get("full_name")))
+        if player_id:
+            players[player_id] = row
+    return sorted(players.values(), key=lambda player: text(player.get("full_name")))
+
+
+def report_for_team(rows, team, season, week):
+    report = {}
+    for row in rows:
+        if row.get("season") != season or row.get("week") != week:
+            continue
+        if team_code(row.get("team")) == team:
+            player_id = text(row.get("gsis_id"), text(row.get("full_name")))
+            report[player_id] = row
+    return report
+
+
+def forecast_for_game(stadium, game_time):
+    """Get the nearest forecast hour. Never substitute today's weather for kickoff."""
+    lat, lon = stadium.get("lat"), stadium.get("lon")
+    if pd.isna(lat) or pd.isna(lon):
+        raise ValueError("Coordinates are unavailable for this stadium.")
+    query = urlencode({
+        "latitude": lat, "longitude": lon,
+        "hourly": "temperature_2m,wind_speed_10m,precipitation,snowfall",
+        "temperature_unit": "fahrenheit", "wind_speed_unit": "mph",
+        "timezone": "UTC", "forecast_days": 16,
+    })
+    response = requests.get(f"https://api.open-meteo.com/v1/forecast?{query}", timeout=12)
+    response.raise_for_status()
+    hours = response.json()["hourly"]
+    target = game_time.astimezone(timezone.utc).replace(tzinfo=None)
+    times = [datetime.fromisoformat(value) for value in hours["time"]]
+    index = min(range(len(times)), key=lambda i: abs((times[i] - target).total_seconds()))
+    if abs((times[index] - target).total_seconds()) > 3600:
+        raise ValueError("This kickoff is outside the available forecast window.")
+    temperature = hours["temperature_2m"][index]
+    wind = hours["wind_speed_10m"][index]
+    rain = hours["precipitation"][index]
+    snow = hours["snowfall"][index]
+    if any(value is None for value in (temperature, wind, rain, snow)):
+        raise ValueError("The forecast is missing a required value.")
+    return {
+        "temperature": round(temperature), "wind": round(wind),
+        "precipitation": "Snow" if snow > 0 else "Rain" if rain > 0.1 else "Dry",
+        "forecast_hour": times[index].replace(tzinfo=timezone.utc).isoformat(),
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
+    }

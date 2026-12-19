@@ -1,0 +1,60 @@
+/* Presentation is separate from the plain-Python football logic. */
+:root { color-scheme: dark; }
+.stApp {
+  background: radial-gradient(ellipse at 8% 0%, #112740 0, transparent 42%), #080f19;
+  color: #edf3fc;
+}
+.block-container { max-width: 1540px; padding: 2.2rem 2.5rem 2rem; }
+header[data-testid="stHeader"] { background: transparent; }
+.brand { display:flex; align-items:center; gap:20px; margin-bottom:18px; }
+.brand-icon { font-size:37px; background:#152944; border:1px solid #2c4a70; border-radius:14px; padding:12px; }
+.eyebrow { font-size:11px; font-weight:750; letter-spacing:2.6px; color:#77b7ff; margin-bottom:5px; }
+.brand h1 { font-family:Arial,sans-serif; font-size:36px; font-weight:800; letter-spacing:-1.5px; line-height:1.12; margin:0; padding:0; }
+.blue-dot { color:#388bff; }
+.brand p { font-size:14px; color:#9badc4; margin:9px 0 0; }
+.data-strip { display:flex; flex-wrap:wrap; gap:14px 30px; border-top:1px solid #24334a; border-bottom:1px solid #24334a; padding:12px 0; color:#9db0c7; font-size:11px; margin:8px 0 20px; }
+.data-strip span:first-child { font-size:10px; font-weight:750; letter-spacing:1px; color:#c6def8; }
+.data-strip i { display:inline-block; width:6px; height:6px; border-radius:50%; background:#61d5ae; margin-right:7px; }
+.section-label { margin:16px 0 12px; font-size:11px; font-weight:800; letter-spacing:2px; color:#c7d9ee; }
+.section-label span { margin-left:14px; letter-spacing:0; font-weight:400; color:#8297af; }
+.fixture-logos { display:flex; align-items:center; justify-content:center; gap:18px; }
+.fixture-logos .team-logo { height:37px; width:48px; }
+.fixture-logos span { font-size:9px; letter-spacing:1px; color:#8ca0b8; }
+[data-testid="stVerticalBlockBorderWrapper"] > div { border-color:#28394f !important; border-radius:13px !important; }
+[data-testid="stTabs"] [data-baseweb="tab-list"] { gap:28px; border-bottom:1px solid #26364b; }
+[data-testid="stTabs"] [data-baseweb="tab"] { padding:10px 0 13px; color:#9cabc0; }
+[data-testid="stTabs"] [aria-selected="true"] { color:#f4f8ff; font-weight:700; }
+[data-testid="stButton"] button { border-radius:8px; font-weight:650; border-color:#2a405b; }
+[data-testid="stButton"] button[kind="primary"] { background:#1979ef; border:1px solid #429aff; min-height:48px; font-size:15px; box-shadow:0 3px 16px #0077ff1c; }
+[data-testid="stSelectbox"] label, [data-testid="stSlider"] label, [data-testid="stMultiSelect"] label { color:#cfdbed; font-size:12px; }
+[data-baseweb="select"] > div { background-color:#0e1a2a; border-color:#304158; border-radius:8px; }
+.panel-heading { font-size:20px; font-weight:750; margin-bottom:14px; letter-spacing:-.5px; }
+.scoreboard { overflow:hidden; border:1px solid #3d5675; border-radius:15px; padding:20px 24px 16px; background:radial-gradient(ellipse at 10% 45%,#12386699,transparent 55%),radial-gradient(ellipse at 98% 45%,#85254455,transparent 50%),linear-gradient(145deg,#122033,#0c1826 65%,#101f2e); position:relative; margin:0 0 12px; }
+.scoreboard:before { content:""; position:absolute; pointer-events:none; left:0; right:0; bottom:0; height:80px; opacity:.18; background:repeating-linear-gradient(90deg,transparent,transparent 59px,#53705e 60px,#53705e 61px),linear-gradient(0deg,#1c4934,transparent); }
+.board-top { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; color:#9cb5d3; font-size:9px; letter-spacing:1.5px; padding-bottom:20px; position:relative; }
+.board-top span:last-child { letter-spacing:0; color:#a3b2c4; }
+.score-grid { display:grid; grid-template-columns:1fr 1.45fr 1fr; align-items:center; gap:8px; position:relative; }
+.team-block { text-align:center; min-width:0; }
+.team-logo { height:83px; width:102px; object-fit:contain; filter:drop-shadow(0 3px 10px #0005); }
+.team-block h2 { font-size:15px; line-height:1.3; font-weight:700; color:#eaf2ff; margin:12px 0 6px; padding:0; }
+.record { color:#9db1cb; font-size:11px; }
+.form { display:flex; justify-content:center; gap:4px; margin-top:8px; }
+.form span { width:17px; height:17px; line-height:17px; border-radius:3px; font-size:9px; font-weight:700; }
+.form-w { background:#154735; color:#71d8ac; }.form-l { background:#4d2633; color:#f194a5; }.form-t { background:#304157; color:#c1cbd8; }
+.score-center { text-align:center; }
+.scores { display:flex; align-items:center; justify-content:center; gap:12px; }
+.scores strong { font-family:Arial,sans-serif; font-size:53px; font-weight:800; letter-spacing:-2px; line-height:1; }
+.scores > span { color:#8295ad; font-size:10px; letter-spacing:1px; }
+.score-sub { font-size:10px; color:#a1b5cf; margin-top:13px; }
+.prob-label { position:relative; display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; margin:28px 0 8px; }
+.prob-label span:nth-child(2) { font-size:8px; color:#a0b1c8; letter-spacing:1px; font-weight:500; }
+.prob-bar { position:relative; background:#b52f4a; border:1px solid #ffffff24; height:13px; border-radius:20px; overflow:hidden; }
+.prob-bar > div { height:100%; background:linear-gradient(90deg,#1675e8,#419dff); border-right:3px solid #dfeaff; transition:width .4s ease; }
+.board-foot { position:relative; margin-top:12px; text-align:center; color:#91a9c3; font-size:9px; }
+[data-testid="stMetric"] { background:#0f1c2d; }
+[data-testid="stMetricValue"] { font-weight:750; }
+[data-testid="stCaptionContainer"] { color:#8fa2bb; }
+.footer { margin-top:25px; padding-top:18px; border-top:1px solid #223349; font-size:9px; letter-spacing:2px; font-weight:700; color:#7c94ae; display:flex; justify-content:space-between; gap:10px; }
+.footer span { letter-spacing:0; font-weight:400; color:#8ea1b8; }
+@media(max-width:1000px) { .block-container { padding:1.6rem 1.2rem; } .scores strong { font-size:39px; } .team-logo { height:65px; width:76px; } .scoreboard { padding:16px 15px; } .score-grid { grid-template-columns:1fr 1.15fr 1fr; } }
+@media(max-width:640px) { .brand h1 { font-size:28px; } .brand-icon { display:none; } .scores strong { font-size:34px; letter-spacing:-1px; } .team-block h2 { font-size:11px; } .team-logo { height:48px; width:58px; } .prob-label span:nth-child(2) { display:none; } .section-label span { display:block; margin:7px 0 0; } .board-foot { line-height:1.6; } }
