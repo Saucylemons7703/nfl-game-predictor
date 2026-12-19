@@ -1,10 +1,11 @@
 """Download current NFL data. The prediction math lives in model.py."""
 
+from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from io import StringIO
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -12,8 +13,11 @@ import requests
 
 
 EASTERN = ZoneInfo("America/New_York")
-DISPLAY_ZONE = ZoneInfo("Asia/Kolkata")
 RELEASE = "https://github.com/nflverse/nflverse-data/releases/download"
+
+
+def now_utc():
+    return datetime.now(timezone.utc)
 
 
 def current_season(now):
@@ -71,18 +75,19 @@ def load_sources(season):
         results = list(pool.map(fetch_optional, urls.values()))
     sources = dict(zip(urls, results))
     if sources["games"]["error"]:
-        raise RuntimeError("The schedule feed could not be reached. Please try Refresh data.")
+        raise RuntimeError("The schedule feed could not be reached. Please try again shortly.")
     return sources
 
 
 def kickoff(game):
     day = text(game.get("gameday"))
     time = text(game.get("gametime"))
-    if not day:
+    if not day or not time:
         return None
     try:
         # The schedule's kickoff times are US Eastern, including daylight saving.
-        return datetime.fromisoformat(f"{day}T{time or '23:59'}").replace(tzinfo=EASTERN)
+        local = datetime.fromisoformat(f"{day}T{time}").replace(tzinfo=EASTERN)
+        return local.astimezone(timezone.utc)
     except ValueError:
         return None
 
@@ -96,15 +101,16 @@ def season_games(rows, season):
         game["home_team"] = team_code(game.get("home_team"))
         game["away_team"] = team_code(game.get("away_team"))
         game["kickoff"] = kickoff(game)
-        if game["kickoff"] and game["home_team"] and game["away_team"]:
+        if game["home_team"] and game["away_team"]:
             games.append(game)
-    return sorted(games, key=lambda game: game["kickoff"])
+    # An unknown time stays unknown. The date is used only to order the board.
+    return sorted(games, key=lambda game: (text(game.get("gameday")), text(game.get("gametime"))))
 
 
 def completed_games(games, now):
     completed = []
     for game in games:
-        if game["kickoff"] >= now:
+        if game["kickoff"] is None or game["kickoff"] >= now:
             continue
         if pd.isna(game.get("home_score")) or pd.isna(game.get("away_score")):
             continue
@@ -115,12 +121,34 @@ def completed_games(games, now):
 def upcoming_games(games, now):
     upcoming = []
     for game in games:
-        if game["kickoff"] <= now:
+        if game["kickoff"] is None or game["kickoff"] <= now:
             continue
         if not pd.isna(game.get("home_score")) or not pd.isna(game.get("away_score")):
             continue
         upcoming.append(game)
     return upcoming
+
+
+def fetch_logo(url):
+    """Download the image on the server; the browser receives image bytes only."""
+    image_hosts = {"a.espncdn.com", "static.www.nfl.com", "static.clubs.nfl.com"}
+    if urlparse(url).scheme != "https" or urlparse(url).hostname not in image_hosts:
+        return ""
+    try:
+        response = requests.get(url, timeout=5, allow_redirects=False)
+        response.raise_for_status()
+        mime = response.headers.get("Content-Type", "").split(";")[0]
+        if mime not in ("image/png", "image/jpeg", "image/webp", "image/avif") or len(response.content) > 1_000_000:
+            return ""
+        encoded = b64encode(response.content).decode("ascii")
+        return f"data:{mime};base64,{encoded}"
+    except requests.RequestException:
+        return ""
+
+
+def load_logos(urls):
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        return dict(zip(urls, pool.map(fetch_logo, urls)))
 
 
 def roster_for_team(rows, team, season):

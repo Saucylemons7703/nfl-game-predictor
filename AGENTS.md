@@ -12,6 +12,10 @@ before changing a subdirectory.
   frameworks, subscribe to APIs, or deploy until these choices are resolved.
 - Once the user resolves a choice, continue within that authorization; do not
   repeatedly request the same approval.
+- Resolved: keep Python and Streamlit, retain current nflverse/Open-Meteo data,
+  and start player-line integration with The Odds API's free plan. No paid
+  subscription or deployment has been authorized. Credentials are configured
+  privately by the user; no key has been supplied to the project yet.
 - The user has completed UCSC CSE 30. Prefer readable functions, loops, lists and
   dictionaries. Explain unfamiliar libraries and separate model logic from UI
   and data access. Explain advanced stack tradeoffs before introducing them.

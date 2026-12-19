@@ -1,34 +1,50 @@
 """Run with: python -m streamlit run app.py"""
 
-from datetime import datetime, timezone
+from datetime import datetime
 from html import escape
 from pathlib import Path
-from zoneinfo import ZoneInfo
+import re
+from zoneinfo import ZoneInfo, available_timezones
 
 import pandas as pd
 import streamlit as st
 
 import data
 import model
+import prop_ui
+import schedule
 
 
 st.set_page_config(page_title="NFL Game Predictor", page_icon="🏈", layout="wide")
 st.html("<style>" + Path(__file__).with_name("styles.css").read_text() + "</style>")
 
 
-@st.cache_data(ttl=900, show_spinner=False)
+@st.cache_data(ttl=900, max_entries=2, show_spinner=False)
 def get_sources(season):
     return data.load_sources(season)
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
+@st.cache_data(ttl=1800, max_entries=64, show_spinner=False)
 def get_forecast(stadium, game_time):
     return data.forecast_for_game(stadium, game_time)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(max_entries=8, show_spinner=False)
 def get_evaluation(games, window):
     return model.evaluate(games, window)
+
+
+@st.cache_data(ttl=86400, max_entries=4, show_spinner=False)
+def get_logos(urls):
+    return data.load_logos(urls)
+
+
+@st.fragment(run_every=60)
+def check_clock():
+    # Refresh the screen automatically; data downloads still obey their cache TTL.
+    if (data.now_utc() - st.session_state["page_checked"]).total_seconds() >= 60:
+        st.rerun()
+    st.caption("Schedule checked every minute · source snapshots cached for 15 minutes")
 
 
 def timestamp(value, zone):
@@ -39,9 +55,22 @@ def timestamp(value, zone):
 
 def logo(team):
     url = data.text(teams.get(team, {}).get("team_logo_espn"))
-    if url.startswith("https://"):
-        return f'<img class="team-logo" src="{escape(url, quote=True)}" alt="{escape(team)} logo">'
+    image = logo_images.get(url)
+    if image:
+        return f'<img class="team-logo" src="{image}" alt="{escape(team)} logo">'
     return f'<span class="team-monogram">{escape(team)}</span>'
+
+
+def team_color(team):
+    color = data.text(teams.get(team, {}).get("team_color"))
+    return color if re.fullmatch(r"#[0-9a-fA-F]{6}", color) else "#52657d"
+
+
+def record(team):
+    profile = model.team_profile(completed, {}, team)
+    if not profile:
+        return "0–0–0"
+    return f"{profile['wins']}–{profile['losses']}–{profile['ties']}"
 
 
 def team_name(team):
@@ -112,7 +141,8 @@ def choose_lineup(team, week, context):
     return offense, defense
 
 
-now = datetime.now(timezone.utc)
+now = data.now_utc()
+st.session_state["page_checked"] = now
 season = data.current_season(now)
 header_left, header_right = st.columns([5, 1], vertical_alignment="center")
 with header_left:
@@ -120,12 +150,16 @@ with header_left:
             '<h1>NFL Game Predictor<span class="blue-dot">.</span></h1>'
             '<p>Current-season matchups. Your game-day scenarios.</p></div></div>')
 with header_right:
-    if st.button("↻ Refresh data", width="stretch"):
-        get_sources.clear()
-        get_forecast.clear()
+    if st.button("↻ Check updates", width="stretch", help="Uses the shared cache until its 15-minute expiry."):
         st.rerun()
-    display_choice = st.selectbox("Kickoff time zone", ["India (IST)", "US Eastern", "UTC"])
-    display_zone = {"India (IST)": ZoneInfo("Asia/Kolkata"), "US Eastern": data.EASTERN, "UTC": timezone.utc}[display_choice]
+    display_choice = st.selectbox("Kickoff time zone", ["Automatic (browser)"] + sorted(available_timezones()))
+    detected_zone = getattr(st.context, "timezone", None)
+    if display_choice == "Automatic (browser)":
+        zone_name = detected_zone or "UTC"
+    else:
+        zone_name = display_choice
+    display_zone = ZoneInfo(zone_name)
+    st.caption(zone_name if detected_zone or display_choice != "Automatic (browser)" else "UTC · browser zone unavailable")
 
 try:
     with st.spinner("Loading the latest available season data…"):
@@ -140,6 +174,8 @@ upcoming = data.upcoming_games(games, now)
 teams = {}
 for row in sources["teams"]["rows"]:
     teams[data.team_code(row.get("team_abbr"))] = row
+logo_urls = tuple(sorted({data.text(row.get("team_logo_espn")) for row in teams.values()} - {""}))
+logo_images = get_logos(logo_urls) if logo_urls else {}
 team_options = sorted(set(game[side] for game in games for side in ("home_team", "away_team")))
 if len(team_options) < 2:
     st.info(f"The {season} season schedule is not available yet. Refresh when the source publishes it.")
@@ -153,35 +189,57 @@ if completed and (now - completed[-1]["kickoff"]).days > 10:
     st.info("No new completed game has appeared in the feed for over 10 days. Check the source timestamps before using these estimates.")
 failed = [name for name, source in sources.items() if source.get("error") and name != "games"]
 if failed:
-    st.warning("Some feeds are unavailable: " + ", ".join(failed) + ". Their values are left unavailable; Refresh data to retry.")
+    st.warning("Some feeds are unavailable: " + ", ".join(failed) + ". Their values stay unavailable; they will be retried after the cache expires.")
 
-lab, results_tab = st.tabs(["Matchup Lab", "Model Results"])
+lab, props_tab, results_tab = st.tabs(["Matchup Lab", "Player Lines", "Model Results"])
 with lab:
-    st.html('<div class="section-label">UP NEXT <span>Choose a game or create your own matchup</span></div>')
-    if upcoming:
-        cards = st.columns(min(4, len(upcoming)))
-        for index, game in enumerate(upcoming[:4]):
-            with cards[index]:
+    weeks = schedule.weeks_in_order(games)
+    active_week = schedule.current_week(games, now)
+    week_options = ["Automatic"] + weeks
+    selected_week = st.selectbox("NFL week", week_options,
+        format_func=lambda key: "This week · automatic" if key == "Automatic" else schedule.week_label(key), key="slate_week")
+    selected_week = active_week if selected_week == "Automatic" else selected_week
+    slate = [game for game in games if schedule.week_key(game) == selected_week]
+    st.html(f'<div class="section-label">THIS WEEK <span>{escape(schedule.week_label(selected_week))} · {len(slate)} games</span></div>')
+    st.caption("The full NFL week stays together, including Thursday and Monday. Automatic advances after all results are reported.")
+    for start in range(0, len(slate), 4):
+        cards = st.columns(4)
+        for column, game in zip(cards, slate[start:start + 4]):
+            with column:
                 with st.container(border=True):
-                    st.html(f'<div class="fixture-logos">{logo(game["away_team"])}<span>AT</span>{logo(game["home_team"])}</div>')
-                    local = game["kickoff"].astimezone(display_zone)
-                    st.caption(local.strftime("%a %b %d · %I:%M %p %Z") if data.text(game.get("gametime")) else f"{game['gameday']} · Time TBA")
-                    if st.button(f"{game['away_team']} at {game['home_team']}", key=f"fixture_{game['game_id']}", width="stretch"):
-                        st.session_state["matchup_mode"] = "Upcoming games"
+                    away, home = game["away_team"], game["home_team"]
+                    state = schedule.game_state(game, data.now_utc())
+                    status_class = "upcoming" if state == "Upcoming" else "locked"
+                    badges = " · Divisional" if game.get("div_game") == 1 else ""
+                    st.html(f'<div class="fixture-card" style="--away:{team_color(away)};--home:{team_color(home)}">'
+                        f'<div class="fixture-status {status_class}">{escape(state + badges)}</div>'
+                        f'<div class="fixture-logos">{logo(away)}<span>@</span>{logo(home)}</div>'
+                        f'<div class="fixture-names"><div><b>{escape(away)}</b><small>{record(away)}</small></div>'
+                        f'<div><b>{escape(home)}</b><small>{record(home)}</small></div></div></div>')
+                    local = game["kickoff"].astimezone(display_zone) if game["kickoff"] else None
+                    st.caption(local.strftime("%a %b %d · %I:%M %p %Z") if local else f"{game['gameday']} · Time TBA")
+                    if state == "Final":
+                        st.caption(f"Final: {away} {int(game['away_score'])} · {home} {int(game['home_score'])}")
+                    if st.button(f"{away} @ {home}", key=f"fixture_{game['game_id']}", width="stretch"):
+                        st.session_state["matchup_mode"] = "Scheduled games"
                         st.session_state["scheduled_game"] = game["game_id"]
-    else:
-        st.info("No upcoming games are available in this season's feed. Custom matchups are available below.")
+    if selected_week[1] == "REG":
+        playing = {game[side] for game in slate for side in ("away_team", "home_team")}
+        byes = sorted(set(team_options) - playing)
+        if byes:
+            st.caption("No scheduled game this week: " + ", ".join(byes))
 
-    modes = ["Upcoming games", "Custom matchup"] if upcoming else ["Custom matchup"]
+    modes = ["Scheduled games", "Custom matchup"] if slate else ["Custom matchup"]
     if st.session_state.get("matchup_mode") not in modes:
         st.session_state["matchup_mode"] = modes[0]
     mode = st.radio("Matchup mode", modes, horizontal=True, key="matchup_mode", label_visibility="collapsed")
     chosen = None
-    if mode == "Upcoming games":
-        lookup = {game["game_id"]: game for game in upcoming}
+    if mode == "Scheduled games":
+        lookup = {game["game_id"]: game for game in slate}
         ids = list(lookup)
         if st.session_state.get("scheduled_game") not in ids:
-            st.session_state["scheduled_game"] = ids[0]
+            eligible = [game_id for game_id in ids if not schedule.lock_reason(lookup[game_id], data.now_utc())]
+            st.session_state["scheduled_game"] = eligible[0] if eligible else ids[0]
 
         def game_label(game_id):
             game = lookup[game_id]
@@ -189,7 +247,7 @@ with lab:
 
         selected = st.selectbox("Scheduled matchup", ids, format_func=game_label, key="scheduled_game")
         chosen = lookup[selected]
-        first_team, second_team = chosen["home_team"], chosen["away_team"]
+        first_team, second_team = chosen["away_team"], chosen["home_team"]
         context = chosen["game_id"]
         week = chosen["week"]
     else:
@@ -204,7 +262,8 @@ with lab:
             second_team = st.selectbox("Second team", second_options, format_func=team_name, key="custom_second")
         context = f"custom_{first_team}_{second_team}"
         team_upcoming = [game for game in upcoming if first_team in (game["home_team"], game["away_team"])]
-        week = team_upcoming[0]["week"] if team_upcoming else max((game["week"] for game in games if game["kickoff"] <= now), default=1)
+        week = team_upcoming[0]["week"] if team_upcoming else selected_week[2]
+        st.caption("Unscheduled what-if scenario · not a recorded prediction for an official game")
 
     board, settings = st.columns([2.15, 1], gap="large")
     with settings:
@@ -226,7 +285,10 @@ with lab:
             venue = st.selectbox("Stadium", venue_ids, index=venue_ids.index(default_venue) if default_venue in venue_ids else 0,
                                  format_func=lambda sid: data.text(venues[sid].get("stadium"), sid), key=f"venue_{context}")
             home_choices = [f"{first_team} home", f"{second_team} home", "Neutral site"]
-            default_home = 2 if chosen and chosen.get("location") == "Neutral" else 0
+            if chosen and chosen.get("location") == "Neutral":
+                default_home = 2
+            else:
+                default_home = 1 if chosen else 0
             home_choice = st.selectbox("Home-field advantage", home_choices, index=default_home, key=f"home_{context}")
             home_side = {home_choices[0]: "first", home_choices[1]: "second", "Neutral site": "neutral"}[home_choice]
             st.caption("Changing a stadium does not assign home-field advantage automatically.")
@@ -238,7 +300,7 @@ with lab:
                 st.caption("Roof status is unconfirmed. Choose the setting for your scenario.")
             weather = None
             weather_modes = ["Set conditions"]
-            if chosen and stadium and data.text(chosen.get("gametime")):
+            if chosen and stadium and chosen.get("kickoff"):
                 weather_modes.insert(0, "Kickoff forecast")
             elif chosen and not data.text(chosen.get("gametime")):
                 st.caption("Kickoff time is TBA; weather is a manual scenario.")
@@ -269,12 +331,25 @@ with lab:
                 st.caption("Review reported availability or choose a hypothetical lineup. Point adjustments are optional estimates.")
                 first_offense, first_defense = choose_lineup(first_team, week, context)
                 second_offense, second_defense = choose_lineup(second_team, week, context)
-            run = st.button("Run 10,000 simulations", type="primary", width="stretch", key="run_simulation")
+            locked = schedule.lock_reason(chosen, data.now_utc()) if chosen else None
+            run = st.button("Run 10,000 simulations", type="primary", width="stretch", key="run_simulation", disabled=bool(locked))
 
+    prediction = None
     profiles = [model.team_profile(completed, model.stats_index(sources["stats"]["rows"]), team, window) for team in (first_team, second_team)]
     evaluation = get_evaluation(completed, window)
     with board:
-        if any(profile is None for profile in profiles):
+        # Recheck the server clock after network requests and before any prediction.
+        locked = schedule.lock_reason(chosen, data.now_utc()) if chosen else None
+        if locked:
+            st.info(locked)
+            saved = st.session_state.get("pregame_snapshots", {}).get(chosen["game_id"])
+            if saved:
+                saved_prediction = saved["prediction"]
+                st.write(f"Saved pregame estimate: **{saved['away']} {saved_prediction['first_score']:.1f} · "
+                         f"{saved['home']} {saved_prediction['second_score']:.1f}**")
+                st.caption("Saved " + timestamp(saved["saved_at"], display_zone) + " · " + saved["form"])
+            st.caption("Choose an upcoming game or use a clearly labeled custom what-if scenario.")
+        elif any(profile is None for profile in profiles):
             st.info("Both teams need completed games in the current season before this model can estimate a matchup.")
         else:
             first, second = profiles
@@ -283,12 +358,11 @@ with lab:
             base = model.predict(first, second, home_side, margin_sd=evaluation["margin_sd"])
             probability = prediction["first_probability"] * 100
             favored = first_team if probability >= 50 else second_team
-            chance = max(probability, 100 - probability)
             location_label = data.text(venues[venue].get("stadium"), venue)
-            st.html(f'''<div class="scoreboard">
+            st.html(f'''<div class="scoreboard" style="--away:{team_color(first_team)};--home:{team_color(second_team)}">
                 <div class="board-top"><span>ESTIMATED MATCHUP</span><span>{escape(location_label)}</span></div>
                 <div class="score-grid"><div class="team-block">{logo(first_team)}<h2>{escape(team_name(first_team))}</h2><div class="record">{first['wins']}–{first['losses']}–{first['ties']} <span class="form">{form_html(first)}</span></div></div>
-                <div class="score-center"><div class="scores"><strong>{prediction['first_score']:.1f}</strong><span>VS</span><strong>{prediction['second_score']:.1f}</strong></div><div class="score-sub">Expected points · {escape(favored)} favored</div></div>
+                <div class="score-center"><div class="scores"><strong>{prediction['first_score']:.1f}</strong><span>{'@' if chosen else 'VS'}</span><strong>{prediction['second_score']:.1f}</strong></div><div class="score-sub">Expected points · {escape(favored)} favored</div></div>
                 <div class="team-block">{logo(second_team)}<h2>{escape(team_name(second_team))}</h2><div class="record">{second['wins']}–{second['losses']}–{second['ties']} <span class="form">{form_html(second)}</span></div></div></div>
                 <div class="prob-label"><span>{escape(first_team)} {probability:.1f}%</span><span>WIN CHANCE · TIES EXCLUDED</span><span>{escape(second_team)} {100-probability:.1f}%</span></div>
                 <div class="prob-bar"><div style="width:{probability:.3f}%"></div></div>
@@ -315,7 +389,19 @@ with lab:
                     st.write(f"Scenario shifts the {first_team} margin by **{change:+.1f} points**.")
             sample_key = str((context, venue, home_side, window, conditions, prediction))
             if run:
-                st.session_state["simulation"] = {"key": sample_key, "bins": model.simulate(prediction)}
+                bins = model.simulate(prediction)
+                saved_at = data.now_utc()
+                if chosen and schedule.lock_reason(chosen, saved_at):
+                    st.warning("Kickoff has arrived. This simulation was not saved.")
+                else:
+                    st.session_state["simulation"] = {"key": sample_key, "bins": bins}
+                    if chosen:
+                        snapshots = st.session_state.setdefault("pregame_snapshots", {})
+                        snapshots[chosen["game_id"]] = {"saved_at": saved_at.isoformat(),
+                            "away": first_team, "home": second_team, "prediction": prediction,
+                            "conditions": conditions.copy(), "home_field": home_choice,
+                            "venue": venue, "form": window_label,
+                            "lineup_points": [first_offense, first_defense, second_offense, second_defense]}
             simulation = st.session_state.get("simulation", {})
             with st.container(border=True):
                 st.markdown("#### Explore possible outcomes")
@@ -328,6 +414,12 @@ with lab:
                     st.caption("Use Run 10,000 simulations to see the range of possible margins for these settings.")
             if first["stat_games"] < first["sample"] or second["stat_games"] < second["sample"]:
                 st.caption(f"Detailed stat coverage: {first_team} {first['stat_games']}/{first['sample']} games; {second_team} {second['stat_games']}/{second['sample']} games. Unavailable fields stay blank.")
+
+with props_tab:
+    unavailable = set(st.session_state.get(f"out_{first_team}_{context}", []))
+    unavailable.update(st.session_state.get(f"out_{second_team}_{context}", []))
+    prop_ui.render(chosen, season, sources, teams, completed, conditions, unavailable,
+                   prediction, evaluation, display_zone)
 
 with results_tab:
     st.subheader("Measure the model")
@@ -357,6 +449,7 @@ with st.expander("Data sources & freshness"):
                             "Fetched": timestamp(source.get("fetched_at"), display_zone), "Status": "Unavailable" if source.get("error") else "Available"})
     st.dataframe(source_rows, hide_index=True, width="stretch")
     st.markdown("[NFL data: nflverse](https://github.com/nflverse/nflverse-data) · [Stadium coordinates: greerreNFL](https://github.com/greerreNFL/Stadiums) · [Forecasts: Open-Meteo](https://open-meteo.com/)")
-    st.caption("Sources refresh on their own publication schedules. Fetched time is not the same as source update time. The website rechecks NFL feeds after 15 minutes or when Refresh data is clicked. This is not a live-play feed.")
+    st.caption("Sources refresh on their own publication schedules. Fetched time is not the same as source update time. Shared caches expire after 15 minutes; Check updates respects that limit. This is not a live-play feed.")
 
 st.html('<div class="footer">NFL GAME PREDICTOR <span>Built to explore. Measured to improve.</span></div>')
+check_clock()

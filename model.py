@@ -5,7 +5,7 @@ This is a baseline to measure and improve, not a claim of proven accuracy.
 
 from math import sqrt
 from random import Random
-from statistics import NormalDist
+from statistics import NormalDist, stdev
 
 import pandas as pd
 
@@ -148,6 +148,7 @@ def evaluate(games, window=5):
     """Walk forward by week. Each prediction uses only earlier weeks' results."""
     weeks = sorted(set(game["week"] for game in games))
     history, margin_errors, score_errors, probability_errors = [], [], [], []
+    total_errors = []
     correct = home_correct = decisions = 0
     for week in weeks:
         this_week = [game for game in games if game["week"] == week]
@@ -163,6 +164,8 @@ def evaluate(games, window=5):
             location = "neutral" if game.get("location") == "Neutral" else "first"
             prediction = predict(first, second, home_side=location, margin_sd=sd)
             actual = game["home_score"] - game["away_score"]
+            total_errors.append(game["home_score"] + game["away_score"]
+                                - prediction["first_score"] - prediction["second_score"])
             new_errors.append(actual - prediction["margin"])
             score_errors.extend([abs(game["home_score"] - prediction["first_score"]),
                                  abs(game["away_score"] - prediction["second_score"])])
@@ -180,6 +183,8 @@ def evaluate(games, window=5):
         "games": decisions, "accuracy": correct / decisions if decisions else None,
         "home_accuracy": home_correct / decisions if decisions else None,
         "score_mae": average(score_errors), "brier": average(probability_errors), "margin_sd": sd,
+        "total_sd": stdev(total_errors) if len(total_errors) >= 20 else None,
+        "total_samples": len(total_errors),
     }
 
 
