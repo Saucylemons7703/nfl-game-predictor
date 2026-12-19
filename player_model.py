@@ -15,6 +15,9 @@ MIN_OPPONENT_GAMES = 3
 MIN_DEFENSE_FACTOR = 0.75  # Scenario safeguards, not fitted coefficients.
 MAX_DEFENSE_FACTOR = 1.25
 LEAN_THRESHOLD = 0.55     # A display rule, not evidence of profitable betting.
+RECEIVING_WORKLOAD_BOOST = 0.10  # Editable assumptions, not measured injury effects.
+RUSHING_WORKLOAD_BOOST = 0.25
+MAX_WORKLOAD_BOOST = 0.25
 
 
 def find_player(name, rosters, team_codes, season):
@@ -56,7 +59,55 @@ def probabilities(expected, spread, line, kind):
     return {"Over": over, "Under": under, "Push": max(0.0, 1 - under - over)}
 
 
-def projection(person, field, kind, weekly, completed, team_stats, opponent, conditions, unavailable):
+def workload_adjustment(person, field, weekly, sample_ids, rosters, unavailable):
+    """One role-based boost, scaled by the missing teammate's baseline involvement."""
+    receiving = field in ("receiving_yards", "receptions")
+    rushing = field in ("rushing_yards", "carries")
+    if not (receiving or rushing) or not unavailable or not sample_ids:
+        return 1.0, ""
+    team = data.team_code(person.get("team"))
+    positions = ("WR", "TE", "RB", "FB") if receiving else ("RB",)
+    teammates = {data.text(p.get("gsis_id")): p for p in
+        data.roster_for_team(rosters, team, person.get("season")) if p.get("position") in positions}
+    player_id = data.text(person.get("gsis_id"))
+    if player_id not in teammates or player_id in unavailable:
+        return 1.0, ""
+    metric = "targets" if receiving else "carries"
+    usage, involved = {}, {}
+    for row in weekly:
+        teammate = data.text(row.get("player_id"))
+        if teammate not in teammates or row.get("game_id") not in sample_ids or data.team_code(row.get("team")) != team:
+            continue
+        amount = model.number(row, metric)
+        if amount > 0:
+            usage[teammate] = usage.get(teammate, 0) + amount
+            involved.setdefault(teammate, set()).add(row["game_id"])
+    ranked = sorted(usage, key=lambda pid: (-usage[pid], pid))
+    if not ranked:
+        return 1.0, ""
+    if receiving:
+        missing = [pid for pid in ranked[:2] if pid in unavailable]
+        boost = RECEIVING_WORKLOAD_BOOST
+    else:
+        available = [pid for pid in ranked if pid not in unavailable]
+        # Carry ties do not establish a clear starter or next back.
+        if (ranked[0] not in unavailable or not available or player_id != available[0]
+                or sum(usage[pid] == usage[ranked[0]] for pid in ranked) > 1
+                or sum(usage[pid] == usage[player_id] for pid in available) > 1):
+            return 1.0, ""
+        missing, boost = [ranked[0]], RUSHING_WORKLOAD_BOOST
+    if not missing:
+        return 1.0, ""
+    # If several receivers are out, apply this rule once, using the largest overlap.
+    donor = max(missing, key=lambda pid: len(involved[pid]))
+    overlap = len(involved[donor])
+    factor = 1 + min(MAX_WORKLOAD_BOOST, boost * overlap / len(sample_ids))
+    name = data.text(teammates[donor].get("full_name"), "Teammate")
+    note = f"{name} out · {metric} in {overlap}/{len(sample_ids)} baseline games"
+    return factor, note
+
+
+def projection(person, field, kind, weekly, completed, team_stats, opponent, conditions, unavailable, rosters=()):
     player_id = data.text(person.get("gsis_id"))
     if player_id in unavailable:
         return {"error": "Marked unavailable in this lineup. Participation and void rules must be checked."}
@@ -96,11 +147,14 @@ def projection(person, field, kind, weekly, completed, team_stats, opponent, con
     defense_ratio = mean(defense[-5:]) / mean(league)
     defense_factor = max(MIN_DEFENSE_FACTOR, min(MAX_DEFENSE_FACTOR, defense_ratio))
     weather_factor = model.weather_effect(conditions)[1] if field in ("passing_yards", "receiving_yards") else 1.0
-    factor = defense_factor * weather_factor
+    workload_factor, workload_note = workload_adjustment(person, field, weekly,
+        {row["game_id"] for row in selected}, rosters, unavailable)
+    factor = defense_factor * weather_factor * workload_factor
     expected = mean(values) * factor
     spread = stdev(values) * abs(factor) * sqrt(1 + 1 / len(values)) if kind == "yards" else None
     return {"expected": expected, "spread": spread, "kind": kind, "sample": len(values),
             "recent": values, "defense_factor": defense_factor, "weather_factor": weather_factor,
+            "workload_factor": workload_factor, "workload_note": workload_note,
             "usage": sum(model.number(row, key) for row in selected for key in ("attempts", "targets", "carries")),
             "error": None}
 

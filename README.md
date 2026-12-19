@@ -186,8 +186,9 @@ Team passing/rushing/turnover estimates use offense and opposing allowances.
 Weather coefficients and optional lineup point effects are explicit initial
 assumptions, not measured causal effects. Absences may already affect recent
 form; the extra injury point toggle starts off to avoid silently double-counting.
-Defensive absences affect the opponent's scoring. Replacement quarterbacks,
-replacement quality and teammate opportunity redistribution are not quantified.
+Defensive absences affect the opponent's scoring. Replacement quarterbacks and
+replacement quality are not quantified. The player workload rules below change
+individual props; they do not add another injury adjustment to team scores.
 
 Player identity must match exactly one current-roster GSIS ID for either team.
 Unmatched players keep their real line but receive No Lean. The last five
@@ -197,6 +198,32 @@ average scales that baseline, capped at 0.75–1.25 as an explicit assumption.
 Receiving-yard defense uses passing yards allowed. Weather affects passing and
 receiving yards. An unavailable player gets no lean. If the recent primary passer
 is unavailable, related player projections also receive no lean.
+
+Two simple workload assumptions use the same five games as the player's baseline:
+
+- One of the team's top two target earners being unavailable adds up to **10%**
+  to remaining receivers' receiving yards and receptions. Apply this rule once,
+  even when both target earners are unavailable.
+- The leading RB by carries being unavailable adds up to **25%** to the next
+  available RB's rushing yards and carries. Current roster positions exclude
+  quarterbacks from this RB order. A tied carry order receives no extra boost.
+
+Scale each boost by the fraction of baseline games in which the missing teammate
+had targets/carries. For example, involvement in four of five games gives 80% of
+the boost. No involvement means no extra boost; the baseline already covers
+those games without that teammate's usage. This is a usage proxy, not a historical
+injury diagnosis: missing rows do not prove that a player was injured. Roles are
+inferred from verified current-roster players' usage, not an official depth chart.
+
+`RECEIVING_WORKLOAD_BOOST`, `RUSHING_WORKLOAD_BOOST` and `MAX_WORKLOAD_BOOST`
+are editable constants in `player_model.py`. The overall workload boost is capped
+at **25%**. Yardage uncertainty scales with the adjusted mean; count probabilities
+are recalculated from the adjusted mean. Five usable player appearances are
+still required. Passing yards/TDs and game totals do not get these boosts.
+Affected cards show the assumed percentage, teammate and baseline involvement.
+The existing reported/overridden unavailable list drives the rules, with no extra
+data requests or odds credits. These coefficients have not been fitted or shown
+to improve accuracy; their effects need separate evaluation.
 
 Yardage uses recent standard deviation with mean-estimation uncertainty; counts
 use a Poisson assumption. Poisson variance equals its mean and can understate

@@ -92,6 +92,11 @@ def card_html(quote, person, projection, game, fetched_at, zone, category, heads
         photo = f'<div class="portrait-fallback" aria-label="Player photo unavailable">{escape(initials)}</div>'
     metadata = data.text(person.get('team')) + ' · ' + data.text(person.get('position')) if person else 'GAME TOTAL'
     estimate = '—' if projection.get('error') else f'{projection["expected"]:.1f}'
+    workload = ''
+    if not locked and not stale and not projection.get('error') and projection.get('workload_note'):
+        boost = projection['workload_factor'] - 1
+        workload = (f'<div class="workload-note"><b>Workload +{boost:.0%} · assumed</b>'
+                    f'<span>{escape(projection["workload_note"])}</span></div>')
     chance = ''
     if locked:
         reason = 'Pregame analysis is locked at kickoff.'
@@ -116,6 +121,7 @@ def card_html(quote, person, projection, game, fetched_at, zone, category, heads
         <div><small>MODEL ESTIMATE</small><b>{estimate}</b></div></div>
         <div class="model-lean"><span class="lean-direction">{label}</span>{chance}</div>
         <p class="lean-reason">{escape(reason)}</p>
+        {workload}
         <div class="quote-source">{escape(quote['book'])} · {escape(source_time(quote.get('updated_at'), zone))}</div>
         </article>'''
 
@@ -203,7 +209,7 @@ def render(game, season, sources, teams, completed, conditions, unavailable,
                 elif person and weekly and not weekly.get('error'):
                     opponent = game['home_team'] if data.team_code(person.get('team')) == game['away_team'] else game['away_team']
                     projection = player_model.projection(person, field, kind, weekly['rows'], completed,
-                        sources['stats']['rows'], opponent, conditions, unavailable)
+                        sources['stats']['rows'], opponent, conditions, unavailable, sources['rosters']['rows'])
                 prepared.append((quote, person, projection))
             photos = photos_task.result()
     # A slow feed cannot make a forecast appear after its kickoff deadline.
@@ -219,7 +225,8 @@ def render(game, season, sources, teams, completed, conditions, unavailable,
     st.caption(f'{len(people)} of {len(quotes)} lines · ordered by season involvement · retrieved {source_time(response["fetched_at"], zone)}')
     with st.popover('Data & model notes', icon=':material/info:'):
         st.write('Model leans are experimental. At least five recent appearances are needed. Yardage uses recent variability; count stats use a Poisson assumption. A lean needs at least 55% of non-push model outcomes on one side.')
-        st.write('Weather affects passing and receiving yards. A player marked unavailable receives no lean. A recent primary quarterback being unavailable also blocks related player projections. Replacement quality and teammate opportunity changes are not modeled.')
+        st.write('Weather affects passing and receiving yards. A player marked unavailable receives no lean. A recent primary quarterback being unavailable also blocks player projections. Replacement quality is not modeled.')
+        st.write('Workload assumptions: one of the top two target earners out adds up to 10% to remaining receiving yards/receptions. A leading RB out adds up to 25% to the next available RB by carries. Roles use those same baseline games. Each boost is scaled by the fraction of baseline games in which the missing teammate had targets/carries; already-reflected absences get no extra boost. Receiving boosts do not stack; the overall workload cap is 25%. These percentages are editable assumptions, not measured injury effects.')
         st.write('Full-game estimates use final stats including overtime. Integer-line pushes are kept separate. This app does not settle wagers; participation, void and push rules depend on the book. PrizePicks prices are indicative.')
         quota = odds.quota_snapshot()
         if quota:

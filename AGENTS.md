@@ -28,6 +28,13 @@ before changing a subdirectory.
   Load lines on the initial scheduled game, committed matchup/category/book
   changes or Refresh; never poll odds on clock reruns or local browsing. Label
   last-five results with W/L/T meanings and oldest-to-newest ordering.
+- Approved player workload assumptions: a top-two target earner out gives one
+  receiving boost up to 10%; the leading RB out gives the next available RB up
+  to 25% on rushing props. Scale by missing teammate usage in the player's same
+  baseline games, cap workload boosts at 25%, and show the assumption on cards.
+  Keep current-roster/position checks, five-appearance and QB-out safeguards.
+  These are simple editable coefficients, not fitted injury effects or evidence
+  of better accuracy. Keep further modeling changes small and discuss them first.
 - The user has completed UCSC CSE 30. Prefer readable functions, loops, lists and
   dictionaries. Explain unfamiliar libraries and separate model logic from UI
   and data access. Explain advanced stack tradeoffs before introducing them.
