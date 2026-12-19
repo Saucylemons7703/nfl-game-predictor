@@ -25,3 +25,9 @@ https://the-odds-api.com/liveapi/guides/v4/#get-event-odds
 It retains that example's American prices. Production requests ask for decimal
 prices. This fixture tests parsing and stale-line rejection only, and is never
 displayed by the app as a current market.
+
+`portrait.json` is a real Josh Allen portrait, retrieved 19 December 2026 from
+the NFL CDN using the image ID in the source roster's `headshot_url`. The JSON
+records the original and resized source URLs, GSIS ID and ESPN ID. It tests
+image size, verified source matching and cache behavior without network calls.
+It is a test fixture only, never a fallback portrait for other players.

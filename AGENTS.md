@@ -15,7 +15,14 @@ before changing a subdirectory.
 - Resolved: keep Python and Streamlit, retain current nflverse/Open-Meteo data,
   and start player-line integration with The Odds API's free plan. No paid
   subscription or deployment has been authorized. Credentials are configured
-  privately by the user; no key has been supplied to the project yet.
+  privately by the user. The user reports their local key loads real player
+  cards; never read or request that key in chat or copy it into this workspace.
+- Current approved UI direction: five visible focus-carousel cards, with a
+  larger center and prominent immediate neighbors; contextual Player Lines
+  below team analysis; no personal lean/pick controls. Default to season-to-date
+  form and official venue/weather/reports. Keep optional scenario controls in
+  Advanced settings. Automatically load lines only on deliberate panel-open,
+  matchup/category/book changes or Refresh; never poll odds on clock reruns.
 - The user has completed UCSC CSE 30. Prefer readable functions, loops, lists and
   dictionaries. Explain unfamiliar libraries and separate model logic from UI
   and data access. Explain advanced stack tradeoffs before introducing them.

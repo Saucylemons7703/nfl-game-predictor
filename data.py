@@ -5,6 +5,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from io import StringIO
+from hashlib import sha256
+import json
+from pathlib import Path
+from uuid import uuid4
 from urllib.parse import urlencode, urlparse
 from zoneinfo import ZoneInfo
 
@@ -14,6 +18,8 @@ import requests
 
 EASTERN = ZoneInfo("America/New_York")
 RELEASE = "https://github.com/nflverse/nflverse-data/releases/download"
+FEED_CACHE = Path(__file__).with_name(".cache") / "feeds"
+FEED_CACHE_SECONDS = 900
 
 
 def now_utc():
@@ -37,25 +43,52 @@ def team_code(value):
     return {"LAR": "LA", "WSH": "WAS"}.get(code, code)
 
 
-def fetch_csv(url):
+def fetch_csv(url, columns=None):
+    # Public CSV snapshots survive a local server restart, within the same TTL.
+    # Authenticated odds responses and credentials never enter this disk cache.
+    identity = url + "|" + ",".join(columns or [])
+    cache_path = FEED_CACHE / (sha256(identity.encode()).hexdigest()[:24] + ".json")
+    try:
+        cached = json.loads(cache_path.read_text())
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(cached["fetched_at"])).total_seconds()
+        if 0 <= age < FEED_CACHE_SECONDS and cached.get("url") == url:
+            return cached
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     response = requests.get(url, timeout=20, headers={"User-Agent": "NFLGamePredictor/0.1"})
     response.raise_for_status()
-    rows = pd.read_csv(StringIO(response.text)).to_dict("records")
+    usecols = (lambda name: name in columns) if columns else None
+    rows = pd.read_csv(StringIO(response.text), usecols=usecols).to_dict("records")
     modified = response.headers.get("Last-Modified")
     if modified:
         modified = parsedate_to_datetime(modified).isoformat()
-    return {
+    result = {
         "rows": rows,
         "url": url,
         "fetched_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": modified,
         "error": None,
     }
-
-
-def fetch_optional(url):
+    temporary = cache_path.with_suffix("." + uuid4().hex + ".tmp")
     try:
-        return fetch_csv(url)
+        FEED_CACHE.mkdir(parents=True, exist_ok=True)
+        temporary.write_text(json.dumps(result))
+        temporary.replace(cache_path)
+        # Bound storage when different seasons or column subsets are requested.
+        files = sorted(FEED_CACHE.glob("*.json"), key=lambda path: path.stat().st_mtime, reverse=True)
+        for path in files[24:]:
+            path.unlink(missing_ok=True)
+    except OSError:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
+    return result
+
+
+def fetch_optional(url, columns=None):
+    try:
+        return fetch_csv(url, columns)
     except (requests.RequestException, ValueError, pd.errors.ParserError) as error:
         return {"rows": [], "url": url, "error": str(error), "updated_at": None}
 
@@ -135,7 +168,7 @@ def fetch_logo(url):
     if urlparse(url).scheme != "https" or urlparse(url).hostname not in image_hosts:
         return ""
     try:
-        response = requests.get(url, timeout=5, allow_redirects=False)
+        response = requests.get(url, timeout=8, allow_redirects=False)
         response.raise_for_status()
         mime = response.headers.get("Content-Type", "").split(";")[0]
         if mime not in ("image/png", "image/jpeg", "image/webp", "image/avif") or len(response.content) > 1_000_000:

@@ -1,0 +1,23 @@
+:host { display:block; font-family:Arial,sans-serif; color:#eff4fb; }
+.carousel { position:relative; padding:4px 0 0; }
+.viewport { position:relative; overflow:hidden; height:244px; touch-action:pan-y; outline:none; }
+.match-card { position:absolute; top:20px; left:50%; width:18%; height:184px; padding:17px 12px; box-sizing:border-box; border:1px solid #ffffff17; border-radius:17px; background:linear-gradient(135deg,color-mix(in srgb,var(--away) 22%,#151c2b),color-mix(in srgb,var(--home) 13%,#151c2b)); color:#f3f6fd; cursor:pointer; transform:translateX(calc(-50% + var(--offset) * 108%)) scale(var(--scale)); opacity:var(--opacity); z-index:var(--layer); transition:transform .42s cubic-bezier(.22,.8,.22,1),opacity .35s,border-color .2s,box-shadow .3s; text-align:center; }
+.match-card.center { border-color:#ffffff68; box-shadow:0 16px 32px #0008,0 0 28px color-mix(in srgb,var(--home) 20%,transparent); }
+.match-card:focus-visible,.nav-button:focus-visible { outline:3px solid #93c5fd; outline-offset:4px; }
+.match-card:hover { border-color:#ffffff80; }
+.status { display:block; color:#bac8d9; font-size:10px; font-weight:600; margin-bottom:13px; min-height:12px; }
+.logos { display:flex; align-items:center; justify-content:center; gap:13px; }
+.logos img { width:48px; height:43px; object-fit:contain; }
+.logos .monogram { width:48px; font-size:17px; font-weight:800; }
+.at { font-size:11px; color:#abb8cd; }
+.clubs { display:flex; justify-content:space-around; margin-top:8px; font-weight:800; font-size:20px; letter-spacing:.5px; }
+.clubs small { display:block; font-weight:400; font-size:10px; color:#b4c3d5; margin-top:4px; letter-spacing:0; }
+.kickoff { display:block; font-size:10px; color:#c2cede; margin-top:12px; white-space:nowrap; }
+.navigation { display:flex; justify-content:center; align-items:center; gap:20px; margin-top:-7px; }
+.nav-button { width:34px; height:34px; border-radius:50%; border:1px solid #ffffff25; background:#172133; color:#e5edf9; cursor:pointer; font-size:19px; }
+.nav-button:disabled { opacity:.25; cursor:default; }
+.position { color:#96a8c0; font-size:11px; min-width:68px; text-align:center; font-variant-numeric:tabular-nums; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+@media(max-width:850px) { .match-card { width:22%; padding:17px 7px; } .logos { gap:6px; } .logos img { width:38px; height:38px; } .clubs { font-size:18px; } .kickoff { font-size:9px; } }
+@media(max-width:600px) { .viewport { height:242px; } .match-card { width:59%; height:180px; } .logos { gap:15px; } .logos img { width:53px; height:45px; } .clubs { font-size:23px; } .kickoff { font-size:11px; } }
+@media(prefers-reduced-motion:reduce) { .match-card { transition:none; } }

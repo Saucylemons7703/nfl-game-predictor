@@ -1,48 +1,67 @@
-"""Interface checks with real source snapshots; no internet or API credits."""
-
+"""Interface checks use real source snapshots, without internet or odds credits."""
 from copy import deepcopy
 from pathlib import Path
 
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+import assets
+import carousel
 import data
+import prop_ui
 from conftest import NOW
 
 APP = Path(__file__).resolve().parents[1] / 'app.py'
 
 
-def test_scheduled_custom_and_simulation_controls(monkeypatch, feeds):
+def offline(monkeypatch, feeds):
     st.cache_data.clear()
     monkeypatch.setattr(data, 'now_utc', lambda: NOW)
     monkeypatch.setattr(data, 'load_sources', lambda season: feeds)
-    monkeypatch.setattr(data, 'load_logos', lambda urls: {})
+    monkeypatch.setattr(assets, 'images', lambda urls: {})
+    monkeypatch.setattr(prop_ui, 'configured_key', lambda: '')
+
+
+def group(app, key):
+    return next(item for item in app.get('button_group') if item.key == key)
+
+
+def test_scheduled_custom_and_simulation_controls(monkeypatch, feeds):
+    offline(monkeypatch, feeds)
+    payloads = []
+    monkeypatch.setattr(carousel, 'render', lambda games, selected, key: payloads.append(games))
     app = AppTest.from_file(APP).run(timeout=20)
     assert not app.exception
-    assert app.radio(key='matchup_mode').value == 'Scheduled games'
-    assert len([b for b in app.button if (b.key or '').startswith('fixture_')]) == 16
-    app.button(key='fixture_2026_15_SF_LAC').click().run()
+    assert group(app, 'matchup_mode').value == 'Scheduled games'
+    assert len(payloads[-1]) == 16
+    assert any('Final' in row['status'] for row in payloads[-1])
+    assert not app.tabs
+    assert 'Player Lines' in [item.label for item in app.expander]
+    assert not [x for x in app.selectbox if x.label == 'Stadium']
+    assert next(x for x in app.selectbox if x.label == 'Team form').value == 'Season to date'
+    app.selectbox(key='scheduled_game').set_value('2026_15_SF_LAC').run()
     assert not app.exception
-    assert app.button(key='run_simulation').disabled
     assert any('locked' in message.value.lower() for message in app.info)
-    app.radio(key='matchup_mode').set_value('Custom matchup').run()
+    group(app, 'matchup_mode').set_value('Custom matchup').run()
     assert not app.exception
     assert app.selectbox(key='custom_first').value != app.selectbox(key='custom_second').value
+    assert 'Player Lines' not in [item.label for item in app.expander]
+    before = (app.selectbox(key='custom_first').value, app.selectbox(key='custom_second').value)
+    app.button(key='swap_teams').click().run()
+    assert (app.selectbox(key='custom_first').value, app.selectbox(key='custom_second').value) == before[::-1]
+    app.session_state['outcomes'] = True
+    app.run()
     app.button(key='run_simulation').click().run()
     assert not app.exception
     assert sum(app.session_state['simulation']['bins'].values()) == 10000
-    app.selectbox(key='custom_first').set_value('KC').run()
-    assert not app.exception
-    assert app.selectbox(key='custom_second').value != 'KC'
+    assert 'Within 3 points' in ''.join(item.value for item in app.get('html'))
     st.cache_data.clear()
 
 
 def test_source_outage_is_an_explicit_error(monkeypatch):
     st.cache_data.clear()
-
     def fail(season):
         raise RuntimeError('The schedule feed could not be reached.')
-
     monkeypatch.setattr(data, 'load_sources', fail)
     app = AppTest.from_file(APP).run(timeout=15)
     assert not app.exception
@@ -51,20 +70,69 @@ def test_source_outage_is_an_explicit_error(monkeypatch):
 
 
 def test_open_page_cannot_save_a_new_prediction_at_kickoff(monkeypatch, feeds, games):
-    st.cache_data.clear()
+    offline(monkeypatch, feeds)
     clock = [NOW]
     monkeypatch.setattr(data, 'now_utc', lambda: clock[0])
-    monkeypatch.setattr(data, 'load_sources', lambda season: feeds)
-    monkeypatch.setattr(data, 'load_logos', lambda urls: {})
-    app = AppTest.from_file(APP).run(timeout=20)
-    app.button(key='fixture_2026_15_CHI_BUF').click().run()
+    app = AppTest.from_file(APP)
+    app.session_state['outcomes'] = True
+    app.run(timeout=20)
+    app.selectbox(key='scheduled_game').set_value('2026_15_CHI_BUF').run()
     app.button(key='run_simulation').click().run()
     assert not app.exception
     before = deepcopy(app.session_state['pregame_snapshots']['2026_15_CHI_BUF'])
     clock[0] = next(g['kickoff'] for g in games if g['game_id'] == '2026_15_CHI_BUF')
-    # Click the button from the page rendered before kickoff; the server blocks it.
     app.button(key='run_simulation').click().run()
     assert not app.exception
     assert app.button(key='run_simulation').disabled
     assert app.session_state['pregame_snapshots']['2026_15_CHI_BUF'] == before
+    st.cache_data.clear()
+
+
+def test_lazy_player_lines_do_not_poll_after_opening(monkeypatch, feeds):
+    offline(monkeypatch, feeds)
+    monkeypatch.setattr(prop_ui, 'configured_key', lambda: 'test-only-non-secret')
+    calls = []
+    def unavailable(*args):
+        calls.append(args[1:3])
+        return {'error': 'Provider unavailable'}
+    monkeypatch.setattr(prop_ui, 'load_response', unavailable)
+    app = AppTest.from_file(APP).run(timeout=20)
+    assert not calls
+    app.session_state['player_lines'] = True
+    app.run()
+    assert not app.exception
+    assert len(calls) == 1
+    app.run()
+    assert len(calls) == 1
+    group(app, 'prop_category').set_value('Rushing yards').run()
+    assert len(calls) == 2
+    app.run()
+    assert len(calls) == 2
+    app.session_state['player_lines'] = False
+    app.run()
+    assert len(calls) == 2
+    app.session_state['player_lines'] = True
+    app.run()
+    assert len(calls) == 3
+    assert calls[-1][0] == 'player_rush_yds'
+    assert not app.exception
+    st.cache_data.clear()
+
+
+def test_advanced_reset_restores_actual_defaults(monkeypatch, feeds):
+    offline(monkeypatch, feeds)
+    app = AppTest.from_file(APP).run(timeout=20)
+    app.selectbox(key='scheduled_game').set_value('2026_15_CHI_BUF').run()
+    prefix = 'advanced_2026_15_CHI_BUF_'
+    app.selectbox(key=prefix+'form').set_value('Last 5 games').run()
+    group(app, prefix+'home').set_value('Neutral').run()
+    app.toggle(key=prefix+'manual_weather').set_value(True).run()
+    app.slider(key=prefix+'wind').set_value(35).run()
+    assert not app.exception
+    app.button(key='reset_2026_15_CHI_BUF').click().run()
+    assert not app.exception
+    assert app.selectbox(key=prefix+'form').value == 'Season to date'
+    assert group(app, prefix+'home').value == 'BUF home'
+    assert group(app, prefix+'roof').value == 'Automatic'
+    assert app.toggle(key=prefix+'manual_weather').value is False
     st.cache_data.clear()
