@@ -31,3 +31,16 @@ the NFL CDN using the image ID in the source roster's `headshot_url`. The JSON
 records the original and resized source URLs, GSIS ID and ESPN ID. It tests
 image size, verified source matching and cache behavior without network calls.
 It is a test fixture only, never a fallback portrait for other players.
+
+`defensive_rosters.csv` and `defensive_snaps.csv` are BUF/KC subsets downloaded
+19 December 2026 from these current-season sources, preserving original values:
+
+- https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv
+  (source modified 19 December 2026, 07:02:45 UTC).
+- https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2026.csv
+  (source modified 18 December 2026, 12:01:03 UTC).
+
+They retain GSIS/PFR identity links, current roster status, position and defensive
+snap percentages. Tests mark real defenders unavailable as explicit hypothetical
+lineup overrides; they do not assert those players are actually injured. Coverage
+outages remove source rows without inventing replacement stats.

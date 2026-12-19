@@ -6,6 +6,7 @@ from statistics import NormalDist, mean, stdev
 import pandas as pd
 
 import data
+import defense_roles
 import model
 from odds import normalized_name
 
@@ -107,7 +108,7 @@ def workload_adjustment(person, field, weekly, sample_ids, rosters, unavailable)
     return factor, note
 
 
-def projection(person, field, kind, weekly, completed, team_stats, opponent, conditions, unavailable, rosters=()):
+def projection(person, field, kind, weekly, completed, team_stats, opponent, conditions, unavailable, rosters=(), defensive_snaps=()):
     player_id = data.text(person.get("gsis_id"))
     if player_id in unavailable:
         return {"error": "Marked unavailable in this lineup. Participation and void rules must be checked."}
@@ -130,7 +131,7 @@ def projection(person, field, kind, weekly, completed, team_stats, opponent, con
     values = [float(row[field]) for row in selected if field in row and pd.notna(row[field])]
     if len(values) < MIN_GAMES:
         return {"error": "Fewer than five recent appearances with this stat. No clear edge."}
-    league, defense = [], []
+    league, defense, defense_games = [], [], []
     index = model.stats_index(team_stats)
     defense_field = "passing_yards" if field == "receiving_yards" else field
     for game in completed:
@@ -142,6 +143,7 @@ def projection(person, field, kind, weekly, completed, team_stats, opponent, con
                 league.append(float(value))
                 if defending == opponent:
                     defense.append(float(value))
+                    defense_games.append(game)
     if len(defense) < MIN_OPPONENT_GAMES or not league or mean(league) <= 0:
         return {"error": "Opponent stat coverage is too thin. No clear edge."}
     defense_ratio = mean(defense[-5:]) / mean(league)
@@ -149,12 +151,14 @@ def projection(person, field, kind, weekly, completed, team_stats, opponent, con
     weather_factor = model.weather_effect(conditions)[1] if field in ("passing_yards", "receiving_yards") else 1.0
     workload_factor, workload_note = workload_adjustment(person, field, weekly,
         {row["game_id"] for row in selected}, rosters, unavailable)
-    factor = defense_factor * weather_factor * workload_factor
+    injury = defense_roles.adjustment(field, opponent, defense_games[-5:], rosters, unavailable, defensive_snaps)
+    factor = defense_factor * weather_factor * workload_factor * injury['factor']
     expected = mean(values) * factor
     spread = stdev(values) * abs(factor) * sqrt(1 + 1 / len(values)) if kind == "yards" else None
     return {"expected": expected, "spread": spread, "kind": kind, "sample": len(values),
             "recent": values, "defense_factor": defense_factor, "weather_factor": weather_factor,
             "workload_factor": workload_factor, "workload_note": workload_note,
+            "defensive_injury": injury,
             "usage": sum(model.number(row, key) for row in selected for key in ("attempts", "targets", "carries")),
             "error": None}
 

@@ -47,6 +47,12 @@ def get_weekly_players(season):
     return data.fetch_optional(f'{data.RELEASE}/stats_player/stats_player_week_{season}.csv', WEEKLY_COLUMNS)
 
 
+@st.cache_data(ttl=900, max_entries=2, show_spinner=False)
+def get_defensive_snaps(season):
+    columns = ['game_id', 'team', 'pfr_player_id', 'position', 'defense_pct']
+    return data.fetch_optional(f'{data.RELEASE}/snap_counts/snap_counts_{season}.csv', columns)
+
+
 def source_time(value, zone):
     try:
         return datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(zone).strftime('%b %d · %I:%M %p %Z')
@@ -97,6 +103,10 @@ def card_html(quote, person, projection, game, fetched_at, zone, category, heads
         boost = projection['workload_factor'] - 1
         workload = (f'<div class="workload-note"><b>Workload +{boost:.0%} · assumed</b>'
                     f'<span>{escape(projection["workload_note"])}</span></div>')
+    injury = projection.get('defensive_injury', {})
+    if not locked and not stale and not projection.get('error') and injury.get('note'):
+        workload += (f'<div class="workload-note"><b>Defensive absence +{injury["factor"]-1:.0%} · assumed</b>'
+                     f'<span>{escape(injury["note"])}</span></div>')
     chance = ''
     if locked:
         reason = 'Pregame analysis is locked at kickoff.'
@@ -198,6 +208,7 @@ def render(game, season, sources, teams, completed, conditions, unavailable,
         with ThreadPoolExecutor(max_workers=1) as pool:
             photos_task = pool.submit(assets.portraits, [person for _, person in people if person])
             weekly = get_weekly_players(season) if field else None
+            snap_feed = get_defensive_snaps(season) if field in ('receiving_yards', 'rushing_yards') and unavailable else None
             prepared = []
             for quote, person in people:
                 projection = {'error': 'Player identity or current-season stats could not be verified.'}
@@ -209,7 +220,8 @@ def render(game, season, sources, teams, completed, conditions, unavailable,
                 elif person and weekly and not weekly.get('error'):
                     opponent = game['home_team'] if data.team_code(person.get('team')) == game['away_team'] else game['away_team']
                     projection = player_model.projection(person, field, kind, weekly['rows'], completed,
-                        sources['stats']['rows'], opponent, conditions, unavailable, sources['rosters']['rows'])
+                        sources['stats']['rows'], opponent, conditions, unavailable, sources['rosters']['rows'],
+                        snap_feed['rows'] if snap_feed and not snap_feed.get('error') else [])
                 prepared.append((quote, person, projection))
             photos = photos_task.result()
     # A slow feed cannot make a forecast appear after its kickoff deadline.
@@ -227,17 +239,25 @@ def render(game, season, sources, teams, completed, conditions, unavailable,
         st.write('Model leans are experimental. At least five recent appearances are needed. Yardage uses recent variability; count stats use a Poisson assumption. A lean needs at least 55% of non-push model outcomes on one side.')
         st.write('Weather affects passing and receiving yards. A player marked unavailable receives no lean. A recent primary quarterback being unavailable also blocks player projections. Replacement quality is not modeled.')
         st.write('Workload assumptions: one of the top two target earners out adds up to 10% to remaining receiving yards/receptions. A leading RB out adds up to 25% to the next available RB by carries. Roles use those same baseline games. Each boost is scaled by the fraction of baseline games in which the missing teammate had targets/carries; already-reflected absences get no extra boost. Receiving boosts do not stack; the overall workload cap is 25%. These percentages are editable assumptions, not measured injury effects.')
+        st.write('Defensive absence assumptions: a reported unavailable regular CB adds up to 5% to receiving yards; a regular DT/NT adds up to 5% to rushing yards. Regular means at least 50% of defensive snaps in three opponent baseline games. Each rule applies once and scales by regular participation in that same opponent window. Starter status is inferred; missing identity or snap coverage receives no extra boost. These are not fitted injury effects.')
         st.write('Full-game estimates use final stats including overtime. Integer-line pushes are kept separate. This app does not settle wagers; participation, void and push rules depend on the book. PrizePicks prices are indicative.')
         quota = odds.quota_snapshot()
         if quota:
             st.write(f"Odds credits: {quota.get('remaining', '—')} remaining / {quota.get('used', '—')} used. Last provider request cost {quota.get('last', '—')}.")
+        st.caption(f"Site credit ceiling: {odds.monthly_credit_limit()} provider-reported credits used this month. Shared across visitors; only the site owner can configure this limit.")
         st.caption('Selecting a game, changing category/source, or requesting Refresh can load odds. Browsing the carousel does not. Shared caches prevent repeat charges within their 15-minute lifetime. Clock checks and advanced settings do not poll odds.')
         if weekly:
             st.caption(f"nflverse player stats · {season} · source updated {source_time(weekly.get('updated_at'), zone)} · retrieved {source_time(weekly.get('fetched_at'), zone)}")
+        if snap_feed:
+            st.caption(f"nflverse/PFR defensive snaps · {season} · source updated {source_time(snap_feed.get('updated_at'), zone)} · retrieved {source_time(snap_feed.get('fetched_at'), zone)}")
+            if snap_feed.get('error'):
+                st.write('Defensive snap feed unavailable. Extra defensive injury boosts are skipped.')
         for quote, person, projection in prepared:
             st.write(f"**{quote['player']}** · {quote['book']} · {quote['market']} · line {quote['line']:g}")
             if projection.get('recent'):
                 st.caption('Recent appearances: ' + ', '.join(f'{value:g}' for value in projection['recent']))
+            if projection.get('defensive_injury'):
+                st.caption(projection['defensive_injury']['status'])
             if not projection.get('error'):
                 comparison = player_model.compare(projection, quote['line'])
                 if comparison:

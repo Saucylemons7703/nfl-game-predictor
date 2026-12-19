@@ -34,14 +34,28 @@ def quota_snapshot():
         return _quota.copy()
 
 
+def monthly_credit_limit():
+    """Owner setting; free-plan default leaves 100 of 500 credits in reserve."""
+    try:
+        return max(0, int(os.environ.get('ODDS_MONTHLY_CREDIT_LIMIT', '400')))
+    except ValueError:
+        return 400
+
+
 def request(path, params, api_key):
     """No automatic retries or raw provider errors that could expose credentials."""
     global _backoff_until
     with _request_lock:
         if time.monotonic() < _backoff_until:
             return {"error": "The provider asked us to wait. Please try again later."}
-        if _quota.get("remaining") == 0:
-            return {"error": "The provider reports no credits remaining. Restart after your quota resets."}
+        # Event discovery is free and can observe a new monthly quota after reset.
+        if path != '/events':
+            if 'used' not in _quota:
+                return {"error": "Odds usage could not be verified. Check event discovery before loading paid markets."}
+            if _quota['used'] >= monthly_credit_limit():
+                return {"error": "The site's monthly odds credit limit has been reached. Team predictions remain available."}
+            if _quota.get("remaining") == 0:
+                return {"error": "The provider reports no credits remaining. Try again after your quota resets."}
         try:
             response = requests.get(BASE + path, params=params, timeout=15,
                                     headers={"x-api-key": api_key}, allow_redirects=False)

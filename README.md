@@ -40,8 +40,35 @@ build step and no separate frontend framework to install.
 
 In Codespaces, run `python -m streamlit run app.py --server.address 0.0.0.0`
 and choose Open in Browser for port 8501. All game inputs are in the website.
-GitHub hosts the code. A public Python hosting deployment is not configured;
+GitHub hosts the code; Streamlit Community Cloud can host the interactive app.
 GitHub Pages cannot run this backend or protect an API key.
+
+## Publish on Streamlit Community Cloud
+
+Open [Community Cloud](https://share.streamlit.io/) and sign in with your GitHub
+account. Choose **Create app → Yup, I have an app**, then use:
+
+| Setting | Value |
+| --- | --- |
+| Repository | `Saucylemons7703/nfl-game-predictor` |
+| Branch | `main` |
+| Main file | `app.py` |
+| Python version, in Advanced settings | `3.12` |
+
+The repository already includes its dependencies and Streamlit configuration.
+In **Advanced settings → Secrets**, privately copy the contents of your ignored
+local `.streamlit/secrets.toml`. Never paste the key into chat or GitHub. You can
+also set `ODDS_MONTHLY_CREDIT_LIMIT = "400"` in that private settings panel;
+400 is the default. Save and deploy. Without a privately configured odds key,
+team predictions work and Player Lines explains that its feed is unavailable.
+
+The deployed app receives a real `streamlit.app` address. Share that address and
+add it to this README/repository About section once deployment succeeds; no
+example address is presented as a working demo here. Visitors use the site
+without receiving permission to edit the repository. Their scenarios are kept
+in their own sessions. Editing a downloaded copy or a fork changes their copy.
+
+Cloud setup reference: [official deployment instructions](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy).
 
 ## Connect player lines privately
 
@@ -118,6 +145,16 @@ Provider rate-limit retry periods pause requests. Data & model notes shows the
 provider's used/remaining credit headers, prices, timestamps and push probabilities.
 Stale quotes receive no current model lean.
 
+Public hosting also checks an owner-configurable monthly ceiling, default **400**
+provider-reported credits used. This is an account-usage ceiling, not 400 credits
+per visitor. Paid requests stop at the ceiling or if usage cannot be verified;
+free event discovery can observe quota resets. Cached quotes and team predictions
+do not spend additional odds credits. `ODDS_MONTHLY_CREDIT_LIMIT` is a server
+environment/root secret setting, never a viewer control. The request lock shares
+the gate across sessions on one server. This is not an atomic multi-server budget
+service: other uses of the key or concurrent separate hosts can consume credits.
+Hosting and caching do not make an app immune to abuse.
+
 All NFL, weather and image downloads happen on the server. Team logos for the
 weekly slate are cached together so browsing needs no further downloads.
 Oversized full-resolution NFL portraits
@@ -153,6 +190,7 @@ PrizePicks is listed, but actual NFL/category coverage depends on the account.
 | --- | --- |
 | `model.py` | Team averages, scoring, win chances, simulations and earlier-week evaluation. |
 | `player_model.py` | Player averages, opponent adjustments, yard/count distributions and lean thresholds. |
+| `defense_roles.py` | Infer regular defensive roles from snap shares and apply bounded injury assumptions. |
 | `schedule.py` | Season/week grouping, game states and kickoff locks. |
 | `settings.py` | Official venue/roof/weather, current injury reports and optional scenario controls. |
 | `data.py` | Public source downloads, fresh disk snapshots, time zones and forecasts. |
@@ -224,6 +262,28 @@ Affected cards show the assumed percentage, teammate and baseline involvement.
 The existing reported/overridden unavailable list drives the rules, with no extra
 data requests or odds credits. These coefficients have not been fitted or shown
 to improve accuracy; their effects need separate evaluation.
+
+Defensive injuries add two further explicit assumptions: an unavailable regular
+CB adds up to **5% receiving yards**, while an unavailable regular DT/NT adds up
+to **5% rushing yards**. A regular defender is inferred from at least 50% of
+defensive snaps in at least three of the opponent's same last-five baseline
+games. GSIS IDs link current roster/injury identities to PFR snap-count IDs;
+names are never used as a fuzzy join. The current matching-week Out list fills
+availability automatically; users do not need to toggle injury assumptions.
+Optional lineup overrides still represent what-if scenarios.
+
+Each rule applies once, even with several absent defenders, and scales by the
+fraction of those opponent baseline games with regular participation. Four of
+five gives +4%; an absence already reflected throughout the window gives no
+extra boost. Missing IDs or incomplete team/game snap coverage skip the extra
+boost and are explained in Data & model notes. This is inferred participation,
+not a verified game-day starting lineup or individual coverage assignment.
+It does not alter receptions, carries, passing TDs, or the team score model.
+Yardage uncertainty scales along with the mean. Constants and thresholds live
+in `defense_roles.py`; they are assumptions, not fitted causal effects.
+The current-season [nflverse/PFR snap feed](https://nflreadr.nflverse.com/reference/load_snap_counts.html)
+is fetched on the server when needed and shares the existing 15-minute cache.
+It consumes no Odds API credits.
 
 Yardage uses recent standard deviation with mean-estimation uncertainty; counts
 use a Poisson assumption. Poisson variance equals its mean and can understate

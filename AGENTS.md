@@ -14,7 +14,10 @@ before changing a subdirectory.
   repeatedly request the same approval.
 - Resolved: keep Python and Streamlit, retain current nflverse/Open-Meteo data,
   and start player-line integration with The Odds API's free plan. No paid
-  subscription or deployment has been authorized. Credentials are configured
+  subscription has been authorized. The user approved Streamlit Community Cloud
+  hosting; prepare and deploy within the free service where account access is
+  available. Sign-in and private secret entry must be completed by the user.
+  Credentials are configured
   privately by the user. The user reports their local key loads real player
   cards; never read or request that key in chat or copy it into this workspace.
 - Current approved UI direction: five visible focus-carousel cards, with a
@@ -35,6 +38,18 @@ before changing a subdirectory.
   Keep current-roster/position checks, five-appearance and QB-out safeguards.
   These are simple editable coefficients, not fitted injury effects or evidence
   of better accuracy. Keep further modeling changes small and discuss them first.
+- Approved defensive injury assumptions: add up to 5% receiving yards for an
+  unavailable regular opposing CB, or 5% rushing yards for a regular DT/NT.
+  Infer regular defenders from >=50% defensive snaps in at least three games in
+  the same opponent baseline. Scale by regular participation, apply once per
+  stat, match PFR/GSIS IDs through current rosters, and skip missing coverage.
+  No manual injury toggles are required. Clearly distinguish inferred roles
+  and assumed coefficients from official starters or measured effects.
+- Public odds calls must respect the owner's monthly credit ceiling (default
+  400 provider-reported used credits) in addition to shared caches and provider
+  quotas. Keep this owner setting server-only and allow free event discovery
+  to observe quota resets. No guaranteed abuse-proof or multi-server budget
+  enforcement claims; the API key is never shared with visitors.
 - The user has completed UCSC CSE 30. Prefer readable functions, loops, lists and
   dictionaries. Explain unfamiliar libraries and separate model logic from UI
   and data access. Explain advanced stack tradeoffs before introducing them.
