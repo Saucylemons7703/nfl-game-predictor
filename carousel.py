@@ -18,9 +18,8 @@ def render(games, selected, key):
     def select_game():
         value = st.session_state.get(key, {}).get("selected")
         if value in {game["id"] for game in games}:
-            # Callbacks run before the page reruns, so the dropdown and forecast
-            # receive the same selection as the carousel in that next render.
-            st.session_state["scheduled_game"] = value
+            # This is permanent page state, separate from the finder widget.
+            st.session_state["selected_game_id"] = value
 
     result = _carousel(data={"games": games, "selected": selected},
                        key=key, on_selected_change=select_game)

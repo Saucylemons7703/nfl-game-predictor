@@ -21,8 +21,13 @@ before changing a subdirectory.
   larger center and prominent immediate neighbors; contextual Player Lines
   below team analysis; no personal lean/pick controls. Default to season-to-date
   form and official venue/weather/reports. Keep optional scenario controls in
-  Advanced settings. Automatically load lines only on deliberate panel-open,
-  matchup/category/book changes or Refresh; never poll odds on clock reruns.
+  Advanced settings. Player Lines are always visible below the team analysis,
+  with larger portraits and subtle directional card tints. Carousel scrolling,
+  swiping and arrows browse locally; only clicking a card/View matchup or Enter
+  commits a selection. Keep that committed game ID outside picker widget state.
+  Load lines on the initial scheduled game, committed matchup/category/book
+  changes or Refresh; never poll odds on clock reruns or local browsing. Label
+  last-five results with W/L/T meanings and oldest-to-newest ordering.
 - The user has completed UCSC CSE 30. Prefer readable functions, loops, lists and
   dictionaries. Explain unfamiliar libraries and separate model logic from UI
   and data access. Explain advanced stack tradeoffs before introducing them.

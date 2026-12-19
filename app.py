@@ -74,7 +74,15 @@ def record(team):
 
 
 def form_html(profile):
-    return "".join(f'<span class="form-{item.lower()}">{item}</span>' for item in profile["form"])
+    names = {"W": "Win", "L": "Loss", "T": "Tie"}
+    badges = "".join(f'<span class="form-{item.lower()}" title="{names[item]}">{item}</span>' for item in profile["form"])
+    return f'<div class="form-label">Last {len(profile["form"])} games</div><div class="form">{badges}</div>'
+
+
+def choose_from_finder():
+    # Keep the chosen game outside widget state: widgets disappear in Custom mode
+    # and their old browser values must never replace a carousel selection.
+    st.session_state["selected_game_id"] = st.session_state["game_finder"]
 
 
 def swap_teams():
@@ -107,11 +115,12 @@ def show_scoreboard(away, home, profiles, prediction, config, game):
     st.html(f'''<div class="scoreboard" style="--away:{team_color(away)};--home:{team_color(home)}">
         <div class="board-top"><span>{tag}</span><span>{escape(config['venue']['name'])}</span></div>
         <div class="score-grid"><div class="team-block">{logo(away)}<h2>{escape(team_name(away))}</h2>
-        <div class="record">{record(away)} <span class="form">{form_html(first)}</span></div></div>
+        <div class="record">{record(away)} <span class="record-label">W–L–T</span></div>{form_html(first)}</div>
         <div class="score-center"><div class="scores"><strong>{prediction['first_score']:.1f}</strong><span>@</span><strong>{prediction['second_score']:.1f}</strong></div>
         <div class="score-sub">Expected points</div></div>
         <div class="team-block">{logo(home)}<h2>{escape(team_name(home))}</h2>
-        <div class="record">{record(home)} <span class="form">{form_html(second)}</span></div></div></div>
+        <div class="record">{record(home)} <span class="record-label">W–L–T</span></div>{form_html(second)}</div></div>
+        <div class="form-legend">Recent results: W = win · L = loss · T = tie · oldest → newest</div>
         <div class="score-summary"><span><small>PROJECTED MARGIN</small>{escape(favored)} by {margin:.1f}</span>
         <span><small>PROJECTED TOTAL</small>{total:.1f} points</span></div>
         <div class="prob-label"><span>{escape(away)} {probability:.1f}%</span><span>WIN CHANCE · DECISIVE RESULTS</span><span>{escape(home)} {100-probability:.1f}%</span></div>
@@ -184,15 +193,13 @@ with mode_column:
 
 lookup = {game["game_id"]: game for game in slate}
 ids = list(lookup)
-if st.session_state.get("scheduled_game") not in ids and ids:
+if st.session_state.get("selected_game_id") not in ids and ids:
     available = [gid for gid in ids if not schedule.lock_reason(lookup[gid], now)]
-    st.session_state["scheduled_game"] = available[0] if available else ids[0]
+    st.session_state["selected_game_id"] = available[0] if available else ids[0]
 
-# Shared, individual image caching avoids downloading a whole new batch for each click.
+# Cache the slate's logos once so local scrolling can show every game immediately.
 if mode == "Scheduled games" and ids:
-    center = ids.index(st.session_state["scheduled_game"])
-    visible_games = [lookup[ids[(center + offset) % len(ids)]] for offset in range(-2, 3)]
-    needed_teams = {game[side] for game in visible_games for side in ("away_team", "home_team")}
+    needed_teams = {game[side] for game in slate for side in ("away_team", "home_team")}
 else:
     needed_teams = {st.session_state.get("custom_first", "BUF"), st.session_state.get("custom_second", "KC")}
 urls = [data.text(teams.get(team, {}).get("team_logo_espn")) for team in needed_teams]
@@ -204,8 +211,10 @@ if mode == "Scheduled games" and slate:
         st.html(f'<div class="section-label">THIS WEEK <span>{escape(schedule.week_label(selected_week))} · {len(slate)} games</span></div>')
     with finder_column:
         with st.popover("Find a game", icon=":material/search:", width="stretch"):
-            selected = st.selectbox("Find a matchup", ids, key="scheduled_game",
+            st.session_state["game_finder"] = st.session_state["selected_game_id"]
+            st.selectbox("Find a matchup", ids, key="game_finder", on_change=choose_from_finder,
                 format_func=lambda gid: f"{team_name(lookup[gid]['away_team'])} at {team_name(lookup[gid]['home_team'])} · {lookup[gid]['gameday']}")
+    selected = st.session_state["selected_game_id"]
     carousel.render([fixture_payload(game) for game in slate], selected, f"carousel_{selected_week}")
     chosen = lookup[selected]
     away, home = chosen["away_team"], chosen["home_team"]
@@ -280,17 +289,12 @@ else:
                 st.caption("Kickoff forecast: " + timestamp(config["forecast"]["forecast_hour"], display_zone))
             st.caption("Weather adjustments are initial assumptions; the base-model backtest does not validate them.")
 
-# A tracked expander actually skips its contents when closed, including all odds calls.
+# Player Lines stay visible. Only a new game/category/source or Refresh loads odds.
 if chosen:
-    previous_open = st.session_state.get("player_panel_was_open", False)
-    player_panel = st.expander("Player Lines", key="player_lines", icon=":material/person:", on_change="rerun")
-    st.session_state["player_panel_was_open"] = player_panel.open
-    if player_panel.open:
-        with player_panel:
-            prop_ui.render(chosen, season, sources, teams, completed, config["conditions"], config["unavailable"],
-                           prediction, evaluation, display_zone, opened=not previous_open)
-else:
-    st.session_state["player_panel_was_open"] = False
+    with st.container(key="player_lines_section", border=True):
+        st.markdown("#### Player Lines")
+        prop_ui.render(chosen, season, sources, teams, completed, config["conditions"], config["unavailable"],
+                       prediction, evaluation, display_zone)
 
 with st.expander("How close could this game be?", key="outcomes", on_change="rerun") as outcomes:
     if outcomes.open:

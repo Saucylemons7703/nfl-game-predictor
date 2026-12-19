@@ -36,16 +36,17 @@ def test_scheduled_custom_and_simulation_controls(monkeypatch, feeds):
     assert len(payloads[-1]) == 16
     assert any('Final' in row['status'] for row in payloads[-1])
     assert not app.tabs
-    assert 'Player Lines' in [item.label for item in app.expander]
+    assert 'Player Lines' not in [item.label for item in app.expander]
+    assert any(item.value == '#### Player Lines' for item in app.markdown)
     assert not [x for x in app.selectbox if x.label == 'Stadium']
     assert next(x for x in app.selectbox if x.label == 'Team form').value == 'Season to date'
-    app.selectbox(key='scheduled_game').set_value('2026_15_SF_LAC').run()
+    app.selectbox(key='game_finder').set_value('2026_15_SF_LAC').run()
     assert not app.exception
     assert any('locked' in message.value.lower() for message in app.info)
     group(app, 'matchup_mode').set_value('Custom matchup').run()
     assert not app.exception
     assert app.selectbox(key='custom_first').value != app.selectbox(key='custom_second').value
-    assert 'Player Lines' not in [item.label for item in app.expander]
+    assert not any(item.value == '#### Player Lines' for item in app.markdown)
     before = (app.selectbox(key='custom_first').value, app.selectbox(key='custom_second').value)
     app.button(key='swap_teams').click().run()
     assert (app.selectbox(key='custom_first').value, app.selectbox(key='custom_second').value) == before[::-1]
@@ -76,7 +77,7 @@ def test_open_page_cannot_save_a_new_prediction_at_kickoff(monkeypatch, feeds, g
     app = AppTest.from_file(APP)
     app.session_state['outcomes'] = True
     app.run(timeout=20)
-    app.selectbox(key='scheduled_game').set_value('2026_15_CHI_BUF').run()
+    app.selectbox(key='game_finder').set_value('2026_15_CHI_BUF').run()
     app.button(key='run_simulation').click().run()
     assert not app.exception
     before = deepcopy(app.session_state['pregame_snapshots']['2026_15_CHI_BUF'])
@@ -88,33 +89,42 @@ def test_open_page_cannot_save_a_new_prediction_at_kickoff(monkeypatch, feeds, g
     st.cache_data.clear()
 
 
-def test_lazy_player_lines_do_not_poll_after_opening(monkeypatch, feeds):
+def test_visible_player_lines_keep_selected_game_and_do_not_poll(monkeypatch, feeds):
     offline(monkeypatch, feeds)
     monkeypatch.setattr(prop_ui, 'configured_key', lambda: 'test-only-non-secret')
     calls = []
-    def unavailable(*args):
-        calls.append(args[1:3])
+    def unavailable(game, market, book, *args):
+        calls.append((game['game_id'], market, book))
         return {'error': 'Provider unavailable'}
     monkeypatch.setattr(prop_ui, 'load_response', unavailable)
     app = AppTest.from_file(APP).run(timeout=20)
-    assert not calls
-    app.session_state['player_lines'] = True
-    app.run()
     assert not app.exception
     assert len(calls) == 1
     app.run()
     assert len(calls) == 1
+    app.selectbox(key='game_finder').set_value('2026_15_CHI_BUF').run()
+    assert calls[-1][0] == '2026_15_CHI_BUF'
+    group(app, 'prop_category').set_value('Receiving yards').run()
+    assert calls[-1][:2] == ('2026_15_CHI_BUF', 'player_reception_yds')
+    app.selectbox(key='game_finder').set_value('2026_15_CIN_CAR').run()
     group(app, 'prop_category').set_value('Rushing yards').run()
-    assert len(calls) == 2
+    assert calls[-1][:2] == ('2026_15_CIN_CAR', 'player_rush_yds')
+    assert app.session_state['selected_game_id'] == '2026_15_CIN_CAR'
+    before = len(calls)
     app.run()
-    assert len(calls) == 2
-    app.session_state['player_lines'] = False
-    app.run()
-    assert len(calls) == 2
-    app.session_state['player_lines'] = True
-    app.run()
-    assert len(calls) == 3
-    assert calls[-1][0] == 'player_rush_yds'
+    assert len(calls) == before
+    # Changing modes removes the picker widget, but preserves the chosen game.
+    group(app, 'matchup_mode').set_value('Custom matchup').run()
+    assert len(calls) == before
+    group(app, 'matchup_mode').set_value('Scheduled games').run()
+    assert app.selectbox(key='game_finder').value == '2026_15_CIN_CAR'
+    assert len(calls) == before
+    app.button(key='refresh_lines').click().run()
+    assert calls[-1][0] == '2026_15_CIN_CAR'
+    assert len(calls) == before + 1
+    html = ''.join(item.value for item in app.get('html'))
+    assert 'Last 5 games' in html
+    assert 'W = win · L = loss · T = tie · oldest → newest' in html
     assert not app.exception
     st.cache_data.clear()
 
@@ -122,7 +132,7 @@ def test_lazy_player_lines_do_not_poll_after_opening(monkeypatch, feeds):
 def test_advanced_reset_restores_actual_defaults(monkeypatch, feeds):
     offline(monkeypatch, feeds)
     app = AppTest.from_file(APP).run(timeout=20)
-    app.selectbox(key='scheduled_game').set_value('2026_15_CHI_BUF').run()
+    app.selectbox(key='game_finder').set_value('2026_15_CHI_BUF').run()
     prefix = 'advanced_2026_15_CHI_BUF_'
     app.selectbox(key=prefix+'form').set_value('Last 5 games').run()
     group(app, prefix+'home').set_value('Neutral').run()

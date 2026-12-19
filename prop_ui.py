@@ -136,7 +136,7 @@ def model_number(row, name):
 
 
 def render(game, season, sources, teams, completed, conditions, unavailable,
-           team_prediction, evaluation, zone, opened=False):
+           team_prediction, evaluation, zone):
     locked = schedule.lock_reason(game, data.now_utc())
     if locked:
         st.info(locked)
@@ -160,7 +160,7 @@ def render(game, season, sources, teams, completed, conditions, unavailable,
     book = odds.BOOKS[book_name]
     request_id = (game['game_id'], market, book)
     boards = st.session_state.setdefault('line_boards', {})
-    if opened or refresh or st.session_state.get('active_line_request') != request_id:
+    if refresh or st.session_state.get('active_line_request') != request_id:
         st.session_state['active_line_request'] = request_id
         with st.spinner('Checking this category…'):
             boards[request_id] = load_response(game, market, book, teams, key)
@@ -224,7 +224,7 @@ def render(game, season, sources, teams, completed, conditions, unavailable,
         quota = odds.quota_snapshot()
         if quota:
             st.write(f"Odds credits: {quota.get('remaining', '—')} remaining / {quota.get('used', '—')} used. Last provider request cost {quota.get('last', '—')}.")
-        st.caption('Only opening this section, changing game/category/source, or requesting Refresh can load odds. Shared caches prevent repeat charges within their 15-minute lifetime. Leaving the section open does not poll odds.')
+        st.caption('Selecting a game, changing category/source, or requesting Refresh can load odds. Browsing the carousel does not. Shared caches prevent repeat charges within their 15-minute lifetime. Clock checks and advanced settings do not poll odds.')
         if weekly:
             st.caption(f"nflverse player stats · {season} · source updated {source_time(weekly.get('updated_at'), zone)} · retrieved {source_time(weekly.get('fetched_at'), zone)}")
         for quote, person, projection in prepared:

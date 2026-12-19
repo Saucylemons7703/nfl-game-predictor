@@ -1,9 +1,10 @@
 # NFL Game Predictor
 
 A Python/Streamlit website for exploring current-season NFL games. Choose a
-matchup, see its estimated score and win probabilities, then expand its player
-lines. Defaults use season-to-date team form, the scheduled venue, the kickoff
-forecast when available, and the matching week's injury reports.
+matchup, see its estimated score and win probabilities, then browse its player
+lines directly below the team analysis. Defaults use season-to-date team form,
+the scheduled venue, the kickoff forecast when available, and the matching
+week's injury reports.
 
 This is a learning project with a readable baseline model. Player probabilities
 and scenario effects remain experimental; functional tests are not proof of
@@ -62,8 +63,11 @@ server-side secret settings.
 
 - **Focus carousel:** five unique matchup cards are visible on desktop when a
   slate has at least five games. The center scales to 1.16, immediate neighbors
-  to 1.02, and outer neighbors to 0.85 at lower opacity. Click a card, use arrows,
-  horizontal trackpad scrolling, touch swipes, or left/right keyboard keys.
+  to 1.02, and outer neighbors to 0.85 at lower opacity. Horizontal trackpad
+  scrolling, touch swipes, arrows and left/right keyboard keys browse locally,
+  without rerunning Python or loading odds. Click a card, choose View matchup,
+  or press Enter on the focused carousel to load that game's forecast and lines.
+  The Viewing this game label distinguishes the loaded forecast from a preview.
   Navigation wraps through the same week's actual games. On mobile, adjacent
   cards peek around the focused game. Reduced-motion preferences are respected.
 - **Full NFL week:** Thursday through Monday remain together. Finished games
@@ -71,7 +75,9 @@ server-side secret settings.
   advances after the actual slate's results are complete. Browsing a particular
   week remains stable. The matchup dropdown is also searchable.
 - **Forecast first:** the head-to-head board shows expected points, projected
-  margin and total, team records/form, and a team-colored probability bar.
+  margin and total, team records/form, and a team-colored probability bar. Records
+  are labeled W–L–T; recent results show the last five games, with a Win/Loss/Tie
+  legend and oldest-to-newest ordering.
   Browser IANA timezone detection sets kickoff display; Preferences allows an
   override, with an explicit UTC fallback when detection is unavailable.
 - **Advanced settings:** defaults use season-to-date form and official game
@@ -79,11 +85,12 @@ server-side secret settings.
   players. Reset restores current actual defaults. There is no stadium picker;
   home-field overrides do not change an official game's venue. A custom matchup
   uses the selected home team's venue metadata and supports swapping teams.
-- **Player Lines:** a contextual expander below team stats/reasons, shown for
+- **Player Lines:** an always-visible section below team stats/reasons, shown for
   scheduled games. Category pills and a source selector control real available
   lines. Each card has a source-backed portrait or initials fallback, its book
   line, model estimate, and one large **OVER**, **UNDER**, or **NO LEAN** result.
-  Over is green, Under orange, and No Lean gray. Color denotes direction, not
+  Larger portraits, softly tinted backgrounds and accent borders distinguish
+  Over in green, Under in orange, and No Lean in gray. Color denotes direction, not
   proven profitability. Six cards load first; Show more keeps all available
   players accessible. Ordering uses season involvement, not invented popularity.
   There are no personal lean buttons, saved prop picks or wager placement.
@@ -100,17 +107,20 @@ mean the model has measured every injury's impact.
 
 ## Loading speed and credits
 
-Only deliberate Player Lines opening, matchup/category/source changes, or its
-Refresh button request odds. Leaving the section open, one-minute clock checks,
-and changing weather or other advanced settings do not poll odds. Category/source
-preferences survive closing the section. Identical requests share a 15-minute
+Loading a scheduled game's Player Lines, changing category/source, or its Refresh
+button can request odds. Browsing the carousel does not select a game or request
+odds. One-minute clock checks and changing weather or other advanced settings do
+not poll odds. Category/source preferences persist when changing games or modes.
+The committed game ID is stored separately from picker widgets so their reruns
+cannot reset the selected matchup. Identical requests share a 15-minute
 server cache. Refresh respects that cache; it does not force unlimited calls.
 Provider rate-limit retry periods pause requests. Data & model notes shows the
 provider's used/remaining credit headers, prices, timestamps and push probabilities.
 Stale quotes receive no current model lean.
 
-All NFL, weather and image downloads happen on the server. Team logos are fetched
-for the visible carousel neighborhood. Oversized full-resolution NFL portraits
+All NFL, weather and image downloads happen on the server. Team logos for the
+weekly slate are cached together so browsing needs no further downloads.
+Oversized full-resolution NFL portraits
 are replaced with CDN-resized portraits using the same source image IDs, with an
 ESPN-ID fallback. Visible photos download in parallel, alongside the weekly stat
 feed. Images cache for 24 hours; failed image requests retry after 90 seconds.
@@ -148,7 +158,7 @@ PrizePicks is listed, but actual NFL/category coverage depends on the account.
 | `data.py` | Public source downloads, fresh disk snapshots, time zones and forecasts. |
 | `odds.py` | Server-only authentication, event matching, quota handling and real quote parsing. |
 | `assets.py` | Small source-backed portraits, fallback image sources and bounded image caching. |
-| `prop_ui.py` | Lazy line loading, quota-safe interactions and readable player cards. |
+| `prop_ui.py` | Contextual line loading, quota-safe interactions and readable player cards. |
 | `app.py` | Main page flow, scoreboard, team statistics and outcomes display. |
 | `carousel.py` | Pass verified fixture data and selection events between Python and the visual component. |
 | `carousel.js` / `carousel.css` | Focus movement, swiping, keyboard access and depth styling only. No sports API calls or prediction math. |
@@ -224,7 +234,8 @@ python -m pytest -q
 
 Tests use documented, real source subsets in `tests/fixtures`, never app fallback
 stats or fabricated live lines. They cover time/week boundaries, locks, missing
-feeds, scenario defaults/reset, model math, lazy loading, caching and rate limits.
-Browser checks cover carousel selection, keyboard access and responsive layout.
+feeds, scenario defaults/reset, model math, selected-game persistence, caching
+and rate limits. Browser checks cover local carousel browsing, explicit selection,
+player-line category changes, keyboard access and responsive layout.
 Testing the authenticated live odds feed still needs a privately configured key;
 no user key is required for the offline checks.
