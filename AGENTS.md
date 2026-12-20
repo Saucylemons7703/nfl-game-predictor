@@ -28,6 +28,9 @@ before changing a subdirectory.
   with larger portraits and subtle directional card tints. Carousel scrolling,
   swiping and arrows browse locally; only clicking a card/View matchup or Enter
   commits a selection. Keep that committed game ID outside picker widget state.
+  Give the finder a widget key scoped to the committed game so an already-opened
+  picker's stale browser value cannot replace a carousel selection on the next
+  toggle or page rerun. Verify this with the finder opened before using the carousel.
   Never automatically load player lines: require Load player predictions for
   each selected game/category/book, including returning to a previous selection.
   Show the shared-credit warning before the button and a visible site/API balance

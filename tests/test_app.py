@@ -31,6 +31,10 @@ def group(app, key):
     return next(item for item in app.get('button_group') if item.key == key)
 
 
+def finder(app):
+    return next(item for item in app.selectbox if item.label == 'Find a matchup')
+
+
 def test_scheduled_custom_and_simulation_controls(monkeypatch, feeds):
     offline(monkeypatch, feeds)
     payloads = []
@@ -45,7 +49,7 @@ def test_scheduled_custom_and_simulation_controls(monkeypatch, feeds):
     assert any(item.value == '#### Player Lines' for item in app.markdown)
     assert not [x for x in app.selectbox if x.label == 'Stadium']
     assert next(x for x in app.selectbox if x.label == 'Team form').value == 'Season to date'
-    app.selectbox(key='game_finder').set_value('2026_15_SF_LAC').run()
+    finder(app).set_value('2026_15_SF_LAC').run()
     assert not app.exception
     assert 'Final score' in ''.join(item.value for item in app.get('html'))
     assert not any('locked' in message.value.lower() for message in app.info)
@@ -84,7 +88,7 @@ def test_open_page_cannot_save_a_new_prediction_at_kickoff(monkeypatch, feeds, g
     app = AppTest.from_file(APP)
     app.session_state['outcomes'] = True
     app.run(timeout=20)
-    app.selectbox(key='game_finder').set_value('2026_15_CHI_BUF').run()
+    finder(app).set_value('2026_15_CHI_BUF').run()
     app.button(key='run_simulation').click().run()
     assert not app.exception
     before = deepcopy(app.session_state['pregame_snapshots']['2026_15_CHI_BUF'])
@@ -118,7 +122,7 @@ def test_visible_player_lines_keep_selected_game_and_do_not_poll(monkeypatch, fe
     assert len(calls) == 1
     app.run()
     assert len(calls) == 1
-    app.selectbox(key='game_finder').set_value('2026_15_CHI_BUF').run()
+    finder(app).set_value('2026_15_CHI_BUF').run()
     assert len(calls) == 1
     app.button(key='load_predictions').click().run()
     assert calls[-1][0] == '2026_15_CHI_BUF'
@@ -126,7 +130,7 @@ def test_visible_player_lines_keep_selected_game_and_do_not_poll(monkeypatch, fe
     assert calls[-1][1] == 'player_pass_yds'
     app.button(key='load_predictions').click().run()
     assert calls[-1][:2] == ('2026_15_CHI_BUF', 'player_reception_yds')
-    app.selectbox(key='game_finder').set_value('2026_15_CIN_CAR').run()
+    finder(app).set_value('2026_15_CIN_CAR').run()
     group(app, 'prop_category').set_value('Rushing yards').run()
     assert calls[-1][0] == '2026_15_CHI_BUF'
     app.button(key='load_predictions').click().run()
@@ -150,7 +154,7 @@ def test_visible_player_lines_keep_selected_game_and_do_not_poll(monkeypatch, fe
     group(app, 'matchup_mode').set_value('Custom matchup').run()
     assert len(calls) == before
     group(app, 'matchup_mode').set_value('Scheduled games').run()
-    assert app.selectbox(key='game_finder').value == '2026_15_CIN_CAR'
+    assert finder(app).value == '2026_15_CIN_CAR'
     assert len(calls) == before
     app.button(key='load_predictions').click().run()
     assert calls[-1][0] == '2026_15_CIN_CAR'
@@ -165,7 +169,7 @@ def test_visible_player_lines_keep_selected_game_and_do_not_poll(monkeypatch, fe
 def test_advanced_reset_restores_actual_defaults(monkeypatch, feeds):
     offline(monkeypatch, feeds)
     app = AppTest.from_file(APP).run(timeout=20)
-    app.selectbox(key='game_finder').set_value('2026_15_CHI_BUF').run()
+    finder(app).set_value('2026_15_CHI_BUF').run()
     prefix = 'advanced_2026_15_CHI_BUF_'
     app.selectbox(key=prefix+'form').set_value('Last 5 games').run()
     group(app, prefix+'home').set_value('Neutral').run()

@@ -87,10 +87,10 @@ def form_html(profile):
     return f'<div class="form-label">Last {len(profile["form"])} games</div><div class="form">{badges}</div>'
 
 
-def choose_from_finder():
+def choose_from_finder(key):
     # Keep the chosen game outside widget state: widgets disappear in Custom mode
     # and their old browser values must never replace a carousel selection.
-    st.session_state["selected_game_id"] = st.session_state["game_finder"]
+    st.session_state["selected_game_id"] = st.session_state[key]
 
 
 def swap_teams():
@@ -228,8 +228,11 @@ if mode == "Scheduled games" and slate:
         st.html(f'<div class="section-label">THIS WEEK <span>{escape(schedule.week_label(selected_week))} · {len(slate)} games</span></div>')
     with finder_column:
         with st.popover("Find a game", icon=":material/search:", width="stretch"):
-            st.session_state["game_finder"] = st.session_state["selected_game_id"]
-            st.selectbox("Find a matchup", ids, key="game_finder", on_change=choose_from_finder,
+            # A new committed game gets its own picker. The browser's previous
+            # selectbox value must not overwrite a later carousel selection.
+            finder_key = f'game_finder_{st.session_state["selected_game_id"]}'
+            st.selectbox("Find a matchup", ids, index=ids.index(st.session_state["selected_game_id"]),
+                key=finder_key, on_change=choose_from_finder, args=(finder_key,),
                 format_func=lambda gid: f"{team_name(lookup[gid]['away_team'])} at {team_name(lookup[gid]['home_team'])} · {lookup[gid]['gameday']}")
     selected = st.session_state["selected_game_id"]
     carousel.render([fixture_payload(game) for game in slate], selected, f"carousel_{selected_week}")

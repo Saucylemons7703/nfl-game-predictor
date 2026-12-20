@@ -233,12 +233,17 @@ def test_carousel_finals_replace_forecasts_without_changing_views(monkeypatch, b
     assert not any(item.label == 'Advanced settings' for item in app.expander)
     assert not any('locked' in message.value.lower() for message in app.info)
     assert not any(button.key == 'back_to_results' for button in app.button)
-    app.selectbox(key='game_finder').set_value('2026_15_CIN_CAR').run(timeout=20)
+    side = next(item for item in app.get('button_group') if item.key == 'recap_side')
+    side.set_value('Defense').run()
+    assert not app.exception
+    assert app.session_state['selected_game_id'] == GAME_ID
+    assert 'Dillon Thieneman' in ''.join(item.value for item in app.get('html'))
+    next(item for item in app.selectbox if item.label == 'Find a matchup').set_value('2026_15_CIN_CAR').run(timeout=20)
     assert not app.exception
     assert 'MATCHUP FORECAST' in ''.join(item.value for item in app.get('html'))
     assert any(item.label == 'Advanced settings' for item in app.expander)
     assert props == ['2026_15_CIN_CAR']
-    app.selectbox(key='game_finder').set_value(GAME_ID).run(timeout=20)
+    next(item for item in app.selectbox if item.label == 'Find a matchup').set_value(GAME_ID).run(timeout=20)
     assert not app.exception
     assert 'Final score' in ''.join(item.value for item in app.get('html'))
     assert props == ['2026_15_CIN_CAR'] and not app.query_params
