@@ -85,15 +85,16 @@ def team_stats_html(game, rows, teams):
 def player_card_html(person, side, portrait, team_color):
     name = data.text(person.get('player_display_name'), data.text(person.get('player_id')))
     if portrait and portrait.startswith('data:image/'):
-        image = f'<img class="recap-headshot" src="{portrait}" alt="{escape(name)} portrait">'
+        image = f'<img class="recap-headshot" src="{portrait}" alt="{escape(name)} portrait" decoding="async">'
     else:
         initials = ''.join(part[0] for part in name.split()[:2])
         image = f'<div class="recap-no-photo" aria-label="Portrait unavailable">{escape(initials)}</div>'
     stats, details = recap.statline(person, side)
-    cells = ''.join(f'<div><strong>{recap.display(value)}</strong><span>{label}</span></div>' for label, value in stats)
+    cells = ''.join(f'<div><strong>{escape(value if isinstance(value, str) else recap.display(value))}</strong><span>{label}</span></div>' for label, value in stats)
+    grid_class = f'recap-player-stats stats-{len(stats)}'
     return f'''<article class="recap-player" style="--team:{team_color}"><div class="recap-photo">{image}</div>
         <div class="recap-player-body"><span class="recap-position">{escape(data.text(person.get('position')))}</span><h3>{escape(name)}</h3>
-        <div class="recap-player-stats">{cells}</div><p>{escape(' · '.join(details))}</p></div></article>'''
+        <div class="{grid_class}">{cells}</div><p>{escape(' · '.join(details))}</p></div></article>'''
 
 
 def leaders_html(game, players, teams, portraits, side):
@@ -139,8 +140,12 @@ def render(game, zone):
         st.write('Offense: the leading passer, then two other players with the most combined rushing and receiving yards. '
                  'Defense: interceptions plus opponent fumble recoveries, then sacks, then combined tackles. '
                  'These are simple highlight rules, not player grades. The team listed in this game is used, including players who have since changed teams.')
+        st.write('Defensive cards emphasize scoring plays, takeaways, forced fumbles and sacks, then use position to order the remaining contributions. '
+                 'Linemen emphasize tackles for loss and QB hits; defensive backs emphasize passes defended; linebackers emphasize tackles. '
+                 'Up to four nonzero stats are highlighted, with other contributions below. Fewer reported contributions means fewer stat tiles.')
         st.caption('Net passing subtracts sack losses. Combined tackles include solo, shared and assisted tackle credits. '
-                   'INT = interceptions, FF = forced fumbles, FR = fumble recoveries, PD = passes defended. '
+                   'INT = interceptions, TFL = tackles for loss, DEF TD = defensive touchdowns, '
+                   'FUMBLE REC = opponent fumble recoveries, PASSES DEF = passes defended. '
                    'Zero means a reported zero; a dash means unavailable. Stats can be corrected after the game.')
         for name, feed in sources.items():
             st.write(f'{name.title()}: {feed.get("url", "Source unavailable")}')

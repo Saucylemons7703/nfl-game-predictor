@@ -164,11 +164,7 @@ def compare(games, records, now):
         row = {'game': game, 'saved': saved, 'state': state,
                'status': 'Not recorded' if state == 'Final' else state,
                'correct': None, 'score_error': None, 'total_error': None}
-        final_ok = state == 'Final' and all(isinstance(game[side], (int, float)) and not isinstance(game[side], bool)
-            and isfinite(game[side]) and game[side] >= 0 and float(game[side]).is_integer()
-            for side in ('away_score', 'home_score'))
-        if final_ok and game['away_score'] == game['home_score'] and game['game_type'] != 'REG':
-            final_ok = False
+        final_ok = schedule.confirmed_final(game, now)
         if state == 'Final' and not final_ok:
             row['status'] = 'Final score unconfirmed'
         row['final_valid'] = final_ok

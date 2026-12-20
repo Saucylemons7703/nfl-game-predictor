@@ -1,6 +1,7 @@
 """NFL weeks and kickoff locks, kept separate from the prediction math."""
 
 from data import text
+from math import isfinite
 
 
 def week_key(game):
@@ -40,6 +41,18 @@ def current_week(games, now):
         if any(game_state(game, now) not in ("Final", "Cancelled") for game in slate):
             return key
     return weeks[-1] if weeks else None
+
+
+def confirmed_final(game, now):
+    """A recap needs real final scores, including valid regular-season ties."""
+    if game_state(game, now) != 'Final':
+        return False
+    for side in ('away_score', 'home_score'):
+        value = game.get(side)
+        if (not isinstance(value, (int, float)) or isinstance(value, bool)
+                or not isfinite(value) or value < 0 or not float(value).is_integer()):
+            return False
+    return game.get('game_type') == 'REG' or game['away_score'] != game['home_score']
 
 
 def week_label(key):

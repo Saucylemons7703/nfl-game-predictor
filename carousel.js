@@ -63,7 +63,7 @@ export default function(component) {
     view.type = 'button';
     selection.append(element('span', 'focused-game'), view);
     root.append(viewport, navigation, selection,
-      element('p', 'browse-hint', 'Scroll or swipe to browse · click a card to view its forecast'),
+      element('p', 'browse-hint', 'Scroll or swipe to browse · click a card to view the game'),
       element('p', 'sr-only announcement'));
     root.querySelector('.announcement').setAttribute('aria-live', 'polite');
   }
@@ -120,7 +120,7 @@ export default function(component) {
     browse(position);
     if (games[index].id === data.selected) return;
     root.querySelector('.view-button').textContent = 'Opening matchup…';
-    // Browsing never signals Python. Only an explicit choice loads a forecast.
+    // Browsing never signals Python. Only an explicit choice loads a game.
     setTriggerValue('selected', games[index].id);
   }
   cards.forEach((card, position) => {

@@ -143,7 +143,7 @@ button:focus-visible { outline:2px solid #93c5fd !important; outline-offset:3px;
 .recap-team-heading i { width:5px; height:23px; border-radius:3px; background:var(--team); }
 .recap-team-heading h4 { margin:0; padding:0; font-size:16px !important; }
 .recap-team-heading > span { margin-left:auto; font-size:10px; color:#8da3bf; letter-spacing:1px; }
-.recap-player { display:flex; gap:15px; align-items:center; min-height:155px; padding:13px 17px 13px 10px; border:1px solid color-mix(in srgb,var(--team) 32%,#2a374a); border-radius:14px; margin-bottom:12px; background:radial-gradient(ellipse at 0% 80%,color-mix(in srgb,var(--team) 24%,transparent),transparent 70%),linear-gradient(130deg,#1b2739,#141c2c); overflow:hidden; }
+.recap-player { display:flex; gap:15px; align-items:center; min-height:155px; padding:13px 17px 13px 10px; border:1px solid color-mix(in srgb,var(--team) 32%,#2a374a); border-radius:14px; margin-bottom:12px; background:radial-gradient(ellipse at 0% 80%,color-mix(in srgb,var(--team) 22%,transparent),transparent 72%),linear-gradient(120deg,color-mix(in srgb,var(--team) 10%,#1b2739),#141c2c); overflow:hidden; }
 .recap-photo { flex:0 0 118px; display:flex; align-items:end; justify-content:center; align-self:stretch; overflow:hidden; border-radius:10px; background:radial-gradient(ellipse at bottom,color-mix(in srgb,var(--team) 25%,transparent),transparent 70%); }
 .recap-headshot { width:118px; height:135px; object-fit:cover; object-position:center bottom; }
 .recap-no-photo { display:flex; align-items:center; justify-content:center; width:80px; height:100px; color:#c6d4e6; font-size:25px; }
@@ -151,9 +151,13 @@ button:focus-visible { outline:2px solid #93c5fd !important; outline-offset:3px;
 .recap-position { display:block; color:#91a9c3; font-size:9px; letter-spacing:1px; margin-bottom:4px; }
 .recap-player h3 { font-size:18px; letter-spacing:-.4px; line-height:1.2; font-weight:650; padding:0; margin:0 0 12px; overflow-wrap:anywhere; }
 .recap-player-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.recap-player-stats.stats-1 { grid-template-columns:1fr; }
+.recap-player-stats.stats-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.recap-player-stats.stats-4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
 .recap-player-stats strong { display:block; font-size:24px; line-height:1.15; font-weight:700; font-variant-numeric:tabular-nums; }
 .recap-player-stats span { display:block; margin-top:5px; color:#8ea6c2; font-size:8px; letter-spacing:.6px; }
 .recap-player p { font-size:10px; color:#a0b5cf; margin:11px 0 0; line-height:1.5; }
 .recap-coverage { font-size:12px; color:#9eafc5; padding:12px; }
 @media(max-width:950px) { .recap-player { gap:9px; padding-right:12px; } .recap-photo { flex-basis:85px; } .recap-headshot { width:85px; } .recap-player h3 { font-size:16px; } .recap-player-stats strong { font-size:21px; } }
 @media(max-width:700px) { .recap-leaders { grid-template-columns:1fr; gap:13px; } .recap-photo { flex-basis:105px; } .recap-headshot { width:105px; } .recap-scoreboard { padding:18px 15px 16px; } .recap-scoreboard .scores strong { font-size:51px; letter-spacing:-1.6px; } .recap-scoreboard .team-logo { width:66px; height:60px; } .recap-scoreboard .team-block h2 { font-size:12px; } .recap-player h3 { font-size:18px; } .recap-stats { padding:18px 17px 13px; } .recap-stat-row > div:first-child { grid-template-columns:55px 1fr 55px; } .recap-stat-row strong { font-size:19px; } }
+@media(max-width:600px) { .recap-player-stats.stats-4 { grid-template-columns:repeat(2,minmax(0,1fr)); } }

@@ -137,12 +137,21 @@ server-side secret settings.
   scores, the winner pick, winner accuracy, average score error per team and
   total-points error. Saved times, kickoff times and the model commit are
   available below the table, along with the original JSON download.
-  Completed games have a **View game →** link opening a recap with the actual
+  Completed games have a **View game →** button opening a recap in the current
+  tab with the actual
   final score, team statistics and an **Offense / Defense** toggle. Each side
   shows up to three players per team, their real portraits when available and
   role-specific statlines. Back to results retains the original season/week.
   Recaps are available even without an archived prediction or during an archive
   outage. An upcoming, live, cancelled or unconfirmed game cannot open a final recap.
+
+The weekly carousel stays in place when a finished game is selected. Its recap
+replaces the forecast area directly below, with no page navigation or new tab.
+Selecting an upcoming game restores the forecast in that area. Finished games
+omit Advanced settings, Player Lines, credit counters and simulation controls.
+The Results table uses a native in-app button, not an external link. Back to
+results restores the selected season/week. Explicitly shared recap URLs remain
+supported, without being used for carousel navigation.
 
 Recap team totals use net passing yards (passing yards minus sack losses) plus
 rushing yards. Turnovers are interceptions thrown plus fumbles lost; zero is a
@@ -156,6 +165,18 @@ then sacks, then combined tackles on defense. A player appears once per team.
 These rules select highlights, not measured player grades. Player identities,
 positions and team affiliations come from that game's weekly stats rather than
 today's roster. Fewer than three valid players produces a coverage message.
+Quarterback cards show completions/attempts, passing yards, TDs and interceptions.
+Defensive cards adapt to actual contributions: defensive touchdowns, safeties,
+interceptions, forced fumbles, opponent fumble recoveries and sacks come first.
+Position then guides the remaining order: linemen emphasize tackles for loss
+and QB hits, defensive backs passes defended, and linebackers tackles. Up to four
+nonzero stats are prominent; further contributions appear underneath. Sparse
+coverage produces fewer tiles, and a completely unavailable statline shows a
+dash. These display rules do not change which three players are selected.
+Running backs and receivers retain their role-specific stats. Player cards use
+large headshots and subtle gradients from the game's team colors, at the existing
+page scale. The [nflverse player-stat dictionary](https://nflreadr.nflverse.com/articles/dictionary_player_stats.html)
+defines the additional defensive fields; defensive TDs use `def_tds` directly.
 Only the visible side's six portraits are requested. Recaps use cached public
 box-score/metadata feeds, with no betting-odds calls or new paid data service.
 

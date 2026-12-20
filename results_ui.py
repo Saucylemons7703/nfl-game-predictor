@@ -2,7 +2,6 @@
 
 import json
 import re
-from urllib.parse import urlencode
 
 import pandas as pd
 import streamlit as st
@@ -35,9 +34,14 @@ def change_view():
         st.query_params['view'] = 'results'
 
 
-def recap_link(game, selected):
-    week = 'all' if selected == 'All weeks' else f'{selected[1]}-{selected[2]}'
-    return '/?' + urlencode({'view': 'results', 'game': game['game_id'], 'season': game['season'], 'week': week})
+def open_game(rows, season, selected):
+    """A table button updates this app's state; it never opens a browser tab."""
+    click = st.session_state.get('results_open_game')
+    index = click.get('row') if click else None
+    if type(index) is int and 0 <= index < len(rows) and rows[index]['final_valid']:
+        week = 'all' if selected == 'All weeks' else f'{selected[1]}-{selected[2]}'
+        st.query_params.update({'view': 'results', 'game': rows[index]['game']['game_id'],
+                                'season': season, 'week': week})
 
 
 def show_recap(source, game_id, seasons, zone):
@@ -51,7 +55,7 @@ def show_recap(source, game_id, seasons, zone):
     game = next((game for game in games if game['game_id'] == game_id), None)
     if game is None:
         st.info('This game could not be found. Return to Results to choose a published matchup.')
-    elif not archive.compare([game], {}, data.now_utc())[0]['final_valid']:
+    elif not schedule.confirmed_final(game, data.now_utc()):
         st.info('The recap will be available once a confirmed final score is published.')
     else:
         recap_ui.render(game, zone)
@@ -116,7 +120,7 @@ def render(current_season, zone):
             probability = prediction['first_probability']
             pick = saved['game']['away_team'] if probability > .5 else saved['game']['home_team'] if probability < .5 else 'No pick'
         table.append({'Matchup (away @ home)': f"{game['away_team']} @ {game['home_team']}",
-            'Game recap': recap_link(game, selected) if row['final_valid'] else None,
+            'Game recap': 'View game →' if row['final_valid'] else '',
             'Predicted score': estimated, 'Picked winner': pick, 'Final score': final,
             'Result': row['status'],
             'Score error / team': f"{row['score_error']:.1f}" if row['score_error'] is not None else '—',
@@ -126,7 +130,8 @@ def render(current_season, zone):
                 'Saved at': local_time(saved['saved_at'], zone), 'Saved kickoff': local_time(saved['game']['kickoff'], zone),
                 'Model version': saved['model_version'], 'Weather coverage': saved['inputs']['weather_label']})
     st.dataframe(pd.DataFrame(table), hide_index=True, width='stretch', column_config={
-        'Game recap': st.column_config.LinkColumn('Game recap', display_text='View game →', width=120)})
+        'Game recap': st.column_config.ButtonColumn('Game recap', width=120, type='tertiary',
+            on_click=open_game, args=(rows, season, selected), key='results_open_game')})
     st.caption('Scores are away – home. Errors use the full saved values, before display rounding. Not recorded and schedule-changed games are excluded from accuracy.')
     if detail:
         with st.expander('Saved times & model versions'):

@@ -10,7 +10,8 @@ PLAYER_COLUMNS = ['player_id', 'player_display_name', 'position', 'position_grou
     'passing_tds', 'passing_interceptions', 'carries', 'rushing_yards', 'rushing_tds',
     'targets', 'receptions', 'receiving_yards', 'receiving_tds', 'fumbles_lost_total',
     'def_tackles_solo', 'def_tackles_with_assist', 'def_tackle_assists', 'def_sacks',
-    'def_interceptions', 'fumble_recovery_opp', 'def_fumbles_forced', 'def_pass_defended']
+    'def_interceptions', 'fumble_recovery_opp', 'def_fumbles_forced', 'def_pass_defended',
+    'def_tackles_for_loss', 'def_qb_hits', 'def_tds', 'def_safeties']
 TEAM_COLUMNS = ['season', 'week', 'season_type', 'game_id', 'team', 'passing_yards',
     'sack_yards_lost', 'rushing_yards', 'passing_interceptions', 'fumbles_lost_total']
 DEFENSIVE_POSITIONS = {'CB', 'DB', 'S', 'SAF', 'SS', 'FS', 'LB', 'ILB', 'MLB', 'OLB',
@@ -94,28 +95,49 @@ def defense_leaders(people):
     return ranked[:3]
 
 
+def defensive_statline(person):
+    """Choose up to four real contributions; position guides the display order."""
+    values = {'DEF TD': number(person, 'def_tds'), 'SAFETIES': number(person, 'def_safeties'),
+        'INT': number(person, 'def_interceptions'), 'FORCED FUMBLES': number(person, 'def_fumbles_forced'),
+        'FUMBLE REC': number(person, 'fumble_recovery_opp'), 'SACKS': number(person, 'def_sacks'),
+        'TFL': number(person, 'def_tackles_for_loss'), 'QB HITS': number(person, 'def_qb_hits'),
+        'PASSES DEF': number(person, 'def_pass_defended'), 'TACKLES': tackles(person)}
+    position, group = person.get('position'), person.get('position_group')
+    if group == 'DL' or position in ('DL', 'DE', 'DT', 'NT', 'EDGE'):
+        role_order = ['TFL', 'QB HITS', 'TACKLES', 'PASSES DEF']
+    elif group == 'DB' or position in ('CB', 'DB', 'S', 'SAF', 'SS', 'FS'):
+        role_order = ['PASSES DEF', 'TACKLES', 'TFL', 'QB HITS']
+    else:
+        role_order = ['TACKLES', 'TFL', 'PASSES DEF', 'QB HITS']
+    # A scoring play or takeaway matters for any position. No zero INT tiles
+    # displace a lineman's actual contributions, and half sacks stay fractional.
+    order = ['DEF TD', 'SAFETIES', 'INT', 'FORCED FUMBLES', 'FUMBLE REC', 'SACKS'] + role_order
+    contributions = [(label, values[label]) for label in order
+                     if values[label] is not None and values[label] > 0]
+    stats = contributions[:4]
+    details = [f'{display(value)} {label.lower()}' for label, value in contributions[4:]]
+    # Sparse coverage stays sparse. An unavailable tackle count is a dash,
+    # rather than an invented zero or unrelated stat to fill the card.
+    return stats or [('TACKLES', values['TACKLES'])], details
+
+
 def statline(person, side):
-    """Return three prominent stats and a short, role-specific supporting line."""
+    """Return the relevant stat tiles and supporting contributions for this role."""
     details = []
     if side == 'Defense':
-        stats = [('TACKLES', tackles(person)), ('SACKS', number(person, 'def_sacks')),
-                 ('INT', number(person, 'def_interceptions'))]
-        for field, label in [('def_fumbles_forced', 'FF'),
-                             ('fumble_recovery_opp', 'FR'), ('def_pass_defended', 'PD')]:
-            if (number(person, field) or 0) > 0:
-                details.append(f'{display(number(person, field))} {label}')
-    elif (number(person, 'attempts') or 0) > 0:
-        stats = [('PASS YDS', number(person, 'passing_yards')), ('PASS TD', number(person, 'passing_tds')),
+        return defensive_statline(person)
+    elif person.get('position') == 'QB':
+        completed, attempts = number(person, 'completions'), number(person, 'attempts')
+        ratio = f'{display(completed)}/{display(attempts)}' if completed is not None and attempts is not None else None
+        stats = [('CMP/ATT', ratio), ('PASS YDS', number(person, 'passing_yards')), ('PASS TD', number(person, 'passing_tds')),
                  ('INT', number(person, 'passing_interceptions'))]
-        if number(person, 'completions') is not None:
-            details.append(f"{display(number(person, 'completions'))}/{display(number(person, 'attempts'))} completions")
         if (number(person, 'carries') or 0) > 0:
             details.append(f"{display(number(person, 'rushing_yards'))} rush yds")
         if (number(person, 'rushing_tds') or 0) > 0:
             details.append(f"{display(number(person, 'rushing_tds'))} rush TD")
         if (number(person, 'receptions') or 0) > 0:
             details.append(f"{display(number(person, 'receiving_yards'))} rec yds")
-    elif person.get('position') in ('QB', 'RB', 'FB'):
+    elif person.get('position') in ('RB', 'FB'):
         stats = [('RUSH YDS', number(person, 'rushing_yards')), ('CARRIES', number(person, 'carries')),
                  ('RUSH TD', number(person, 'rushing_tds'))]
         if (number(person, 'receptions') or 0) > 0:
@@ -129,6 +151,10 @@ def statline(person, side):
             details.append(f"{display(number(person, 'targets'))} targets")
         if (number(person, 'carries') or 0) > 0:
             details.append(f"{display(number(person, 'rushing_yards'))} rush yds")
+    if side == 'Offense' and person.get('position') != 'QB' and (number(person, 'attempts') or 0) > 0:
+        details.append(f"{display(number(person, 'passing_yards'))} pass yds")
+        if (number(person, 'passing_tds') or 0) > 0:
+            details.append(f"{display(number(person, 'passing_tds'))} pass TD")
     if side == 'Offense' and (number(person, 'fumbles_lost_total') or 0) > 0:
         details.append(f"{display(number(person, 'fumbles_lost_total'))} fumbles lost")
     return stats, details

@@ -9,6 +9,7 @@ import assets
 import carousel
 import data
 import prop_ui
+import recap_ui
 from conftest import NOW
 
 APP = Path(__file__).resolve().parents[1] / 'app.py'
@@ -19,6 +20,9 @@ def offline(monkeypatch, feeds):
     monkeypatch.setattr(data, 'now_utc', lambda: NOW)
     monkeypatch.setattr(data, 'load_sources', lambda season: feeds)
     monkeypatch.setattr(assets, 'images', lambda urls: {})
+    monkeypatch.setattr(assets, 'portraits', lambda people: {})
+    monkeypatch.setattr(recap_ui, 'get_sources', lambda season: {
+        'teams':feeds['stats'], 'players':feeds['weekly_players'], 'metadata':feeds['teams']})
     monkeypatch.setattr(prop_ui, 'configured_key', lambda: '')
     monkeypatch.setattr(prop_ui, 'get_events', lambda key: {'error': 'Offline usage check unavailable'})
 
@@ -43,7 +47,9 @@ def test_scheduled_custom_and_simulation_controls(monkeypatch, feeds):
     assert next(x for x in app.selectbox if x.label == 'Team form').value == 'Season to date'
     app.selectbox(key='game_finder').set_value('2026_15_SF_LAC').run()
     assert not app.exception
-    assert any('locked' in message.value.lower() for message in app.info)
+    assert 'Final score' in ''.join(item.value for item in app.get('html'))
+    assert not any('locked' in message.value.lower() for message in app.info)
+    assert not any(item.value == '#### Player Lines' for item in app.markdown)
     group(app, 'matchup_mode').set_value('Custom matchup').run()
     assert not app.exception
     assert app.selectbox(key='custom_first').value != app.selectbox(key='custom_second').value

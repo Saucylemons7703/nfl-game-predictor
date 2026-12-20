@@ -58,8 +58,8 @@ def test_no_archive_shows_no_accuracy_and_no_backfill(monkeypatch, feeds):
     assert any('No prediction archive' in item.value for item in app.info)
     table = app.dataframe[0].value
     final = table[table['Matchup (away @ home)'] == 'SF @ LAC'].iloc[0]
-    assert 'game=2026_15_SF_LAC' in final['Game recap']
-    assert table[table['Result'] == 'Upcoming']['Game recap'].isna().all()
+    assert final['Game recap'] == 'View game →'
+    assert (table[table['Result'] == 'Upcoming']['Game recap'] == '').all()
     st.cache_data.clear()
 
 

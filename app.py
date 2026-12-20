@@ -16,6 +16,7 @@ import forecast
 import results_ui
 import model
 import prop_ui
+import recap_ui
 import schedule
 import settings
 
@@ -39,6 +40,11 @@ def check_clock():
     if (data.now_utc() - st.session_state["page_checked"]).total_seconds() >= 60:
         st.rerun()
     st.caption("Schedule checked every minute · source snapshots cached for 15 minutes")
+
+
+def finish_page():
+    st.html('<div class="footer">NFL GAME PREDICTOR <span>Independent project · Current-season data</span></div>')
+    check_clock()
 
 
 def timestamp(value, zone):
@@ -251,6 +257,12 @@ else:
     logo_images.update(assets.images([data.text(teams.get(team, {}).get("team_logo_espn")) for team in (away, home)]))
     st.caption("Unscheduled what-if matchup · real sportsbook lines are available for official games only")
 
+if chosen and schedule.confirmed_final(chosen, data.now_utc()):
+    # Keep the carousel above the recap. No navigation, pregame controls or odds calls.
+    recap_ui.render(chosen, display_zone)
+    finish_page()
+    st.stop()
+
 st.html(f'<style>.stApp {{ --selected-away:{team_color(away)}; --selected-home:{team_color(home)}; }}</style>')
 config = settings.render(chosen, games, sources, away, home, season, week, context)
 window = config["window"]
@@ -356,5 +368,4 @@ with st.expander("Data sources & freshness"):
         for name, feed in sources.items()], hide_index=True, width="stretch")
     st.markdown("[NFL data: nflverse](https://github.com/nflverse/nflverse-data) · [Stadiums: greerreNFL](https://github.com/greerreNFL/Stadiums) · [Forecasts: Open-Meteo](https://open-meteo.com/)")
     st.caption("Retrieval time is not the source's update time. Snapshots are not a live play-by-play feed. Team names and marks belong to their owners.")
-st.html('<div class="footer">NFL GAME PREDICTOR <span>Independent project · Current-season data</span></div>')
-check_clock()
+finish_page()

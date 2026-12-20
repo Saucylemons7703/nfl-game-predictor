@@ -74,6 +74,24 @@ before changing a subdirectory.
   work without a saved prediction or a working archive; never invent missing stats.
   Keep highlight selection simple and explained. The user reviewed the local
   visual concept and authorized publishing this recap milestone.
+- Current navigation correction: keep the weekly carousel in place and render a
+  confirmed final's recap directly in the forecast area. Clicking an upcoming
+  game restores its forecast. Finished games skip pregame settings, Player Lines
+  and simulation controls entirely. Results uses an in-app row button to open
+  a recap in the same tab, with Back preserving season/week. Do not open new
+  tabs or redirect carousel selections. The user reviewed the complete local
+  recap and has authorized publishing this correction and the card refinements.
+- The full inline recap must include the final scoreboard, side-by-side actual
+  team totals and the full headshot/player section, not just the score and team
+  table. Keep three players per team behind the Offense/Defense toggle. Show QB
+  completions/attempts alongside passing yards, TDs and interceptions; show
+  role-specific offensive contributions. Defensive cards adapt to the actual
+  statline: prioritize defensive TDs, safeties, takeaways, forced fumbles and sacks,
+  then use position to order TFLs, QB hits, passes defended and tackles. Show up
+  to four nonzero contributions, with remaining contributions below; do not pad
+  cards with zero interceptions or invent unavailable stats. Keep the existing
+  page scale, player portraits and subtle team-color gradients. Preview the
+  entire panel so player cards are not cut off. This refinement is approved to push.
 - The user has completed UCSC CSE 30. Prefer readable functions, loops, lists and
   dictionaries. Explain unfamiliar libraries and separate model logic from UI
   and data access. Explain advanced stack tradeoffs before introducing them.

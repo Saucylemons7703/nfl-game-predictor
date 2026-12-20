@@ -8,6 +8,13 @@ fractional defensive sacks, final scores and each player's team in that game.
 The recap clock is fixed after those games. These are completed-game box-score
 fixtures, not reconstructed pregame forecasts or app fallback data.
 
+The recap player subset also retains the source's `def_tackles_for_loss`,
+`def_qb_hits`, `def_tds` and `def_safeties` columns for adaptive defensive cards.
+`defensive_highlights.csv` contains three additional unchanged rows from the
+same downloaded weekly player-stats file: T.J. Watt and Jalen Ramsey in
+`2026_01_ATL_PIT`, and Demetrius Knight Jr. in `2026_08_TEN_CIN`. They exercise
+real defensive scoring/safety/forced-fumble coverage; they are never app data.
+
 These CSV subsets were copied on 19 December 2026 from the project's downloaded
 nflverse release files. They are fixed test inputs, never a fallback for the app.
 Original column values are preserved; irrelevant columns and rows were removed.
