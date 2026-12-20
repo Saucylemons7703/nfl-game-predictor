@@ -14,6 +14,7 @@ from conftest import FIXTURES, NOW
 
 
 def test_official_venue_and_missing_weather_are_not_invented(games, monkeypatch):
+    monkeypatch.setattr(data, 'now_utc', lambda: NOW)
     game = next(g for g in games if g['game_id'] == '2026_15_SEA_PHI')
     venue = settings.venue_info(game, games, 'PHI', [])
     assert venue['id'] == game['stadium_id']

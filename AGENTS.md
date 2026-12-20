@@ -54,6 +54,18 @@ before changing a subdirectory.
   quotas. Keep this owner setting server-only and allow free event discovery
   to observe quota resets. No guaranteed abuse-proof or multi-server budget
   enforcement claims; the API key is never shared with visitors.
+- Approved results milestone: archive only default scheduled-game predictions
+  in season JSON files on a separate `prediction-history` branch. Use the same
+  scoring and default conditions as the app, with season-to-date form and no
+  optional injury-point or scenario overrides. A scheduled GitHub workflow is
+  the writer; the public Results view is read-only and uses no Odds API credits.
+  Keep the latest successful pregame snapshot, its inputs, retrieval timestamps
+  and model commit. Never reconstruct missing records from completed games or
+  rewrite locked records when the model changes. Exclude missing/changed
+  schedules from grading, and ties from winner accuracy. Record only in the
+  final 24 hours with a two-minute cutoff buffer; schedules are best-effort.
+  The user has now authorized publishing and activating this milestone.
+  Further prediction types or modeling changes still need separate discussion.
 - The user has completed UCSC CSE 30. Prefer readable functions, loops, lists and
   dictionaries. Explain unfamiliar libraries and separate model logic from UI
   and data access. Explain advanced stack tradeoffs before introducing them.

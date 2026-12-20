@@ -143,6 +143,8 @@ def season_games(rows, season):
 def completed_games(games, now):
     completed = []
     for game in games:
+        if text(game.get("status")).lower() in ("live", "in_progress", "postponed", "cancelled", "canceled"):
+            continue
         if game["kickoff"] is None or game["kickoff"] >= now:
             continue
         if pd.isna(game.get("home_score")) or pd.isna(game.get("away_score")):

@@ -4,6 +4,8 @@ import streamlit as st
 
 import data
 import model
+import forecast
+from forecast import venue_info, reported_out
 
 
 @st.cache_data(ttl=1800, max_entries=64, show_spinner="Checking kickoff weather…")
@@ -11,49 +13,8 @@ def get_forecast(stadium, kickoff):
     return data.forecast_for_game(stadium, kickoff)
 
 
-def venue_info(game, games, home, stadiums):
-    if game:
-        venue = game
-    else:
-        home_games = [row for row in games if row["home_team"] == home and row.get("location") != "Neutral"]
-        venue = home_games[-1] if home_games else {}
-    venue_id = data.text(venue.get("stadium_id"))
-    stadium = next((row for row in stadiums if data.text(row.get("stadium_id")) == venue_id), {})
-    roof = data.text(venue.get("roof")).lower()
-    if roof in ("dome", "closed"):
-        indoor = True
-    elif roof in ("outdoors", "open"):
-        indoor = False
-    elif data.text(stadium.get("roof_type")).lower() in ("dome", "indoors", "indoor", "closed"):
-        indoor = True
-    else:
-        indoor = None
-    return {"id": venue_id, "name": data.text(venue.get("stadium"), "Venue unavailable"),
-            "stadium": stadium, "indoor": indoor}
-
-
 def actual_conditions(game, venue):
-    if venue["indoor"] is True:
-        return {"indoor": True}, "Indoor · weather has no effect", None
-    if game and game.get("kickoff") and game["kickoff"] <= data.now_utc():
-        return {}, "Game started · pregame forecast locked", None
-    if venue["indoor"] is None:
-        return {}, "Roof status unconfirmed · weather adjustment unavailable", None
-    if game and game.get("kickoff") and venue["stadium"]:
-        try:
-            forecast = get_forecast(venue["stadium"], game["kickoff"])
-            conditions = {name: forecast[name] for name in ("temperature", "wind", "precipitation")}
-            conditions["indoor"] = False
-            label = f"{forecast['temperature']}°F · {forecast['wind']} mph · {forecast['precipitation']}"
-            return conditions, label, forecast
-        except Exception:
-            pass
-    return {"indoor": False}, "Kickoff forecast unavailable · base estimate", None
-
-
-def reported_out(sources, team, season, week):
-    report = data.report_for_team(sources["injuries"]["rows"], team, season, week)
-    return {player_id for player_id, row in report.items() if data.text(row.get("report_status")).lower() == "out"}
+    return forecast.actual_conditions(game, venue, get_forecast)
 
 
 def sync_availability(sources, team, season, week, context):

@@ -132,12 +132,68 @@ server-side secret settings.
   into named team-winning-margin ranges. The center is Within 3 points, not a
   claim about NFL tie probability. More draws reduce sampling noise, not model
   error. Pregame simulation snapshots are session-only and immutable at kickoff.
+- **Results:** a separate view compares archived default predictions with
+  published final scores. Choose a season/week to see predicted and actual
+  scores, the winner pick, winner accuracy, average score error per team and
+  total-points error. Saved times, kickoff times and the model commit are
+  available below the table, along with the original JSON download.
 
 Missing weather, roof information, reports or statistics are explicitly labeled.
 Manual weather defaults are scenario inputs, not a fabricated forecast. Current
 week injury reports populate availability automatically; no older report is
 substituted. A report is not a confirmed inactive list. Loading a report does not
 mean the model has measured every injury's impact.
+
+## Permanent default prediction history
+
+The recorder saves ordinary JSON dictionaries on a separate
+`prediction-history` Git branch, one file per NFL season:
+`predictions/<season>.json`. Git retains earlier versions, so app restarts and
+Streamlit redeployments do not erase the history. The public app only reads
+that branch. Visitors cannot write predictions to it, and the app needs no
+GitHub write token or database credentials.
+
+The workflow in `.github/workflows/record-predictions.yml` checks hourly, at
+minute 17 UTC. Only scheduled games with confirmed kickoff times in the next
+24 hours are eligible. It saves the latest successful forecast while there are
+more than two minutes left before kickoff, then leaves that snapshot fixed.
+Saving never depends on someone opening the website. A failed or delayed run
+leaves the previous valid record intact; this is not an exact kickoff scheduler.
+
+The stored record contains the unrounded score estimates, win probability,
+projected team stats, team profiles, venue/weather inputs, reported unavailable
+IDs, source retrieval times and model commit ID. It uses season-to-date form
+and official defaults. Extra injury point assumptions remain off, matching the
+default team model. Manual settings and session-only simulations never enter
+the archive. The live forecast can change after an earlier snapshot was saved.
+Neither recording nor Results requests player props or spends Odds API credits.
+
+Results reads actual finals from the schedule feed and compares them with the
+stored values; it never reruns today's model to manufacture an earlier pick.
+Games without a genuine pregame record say **Not recorded** and do not affect
+accuracy. Regular-season ties count toward score errors, but not winner
+accuracy. Live/awaiting-result games are not graded. A changed kickoff or
+matchup is excluded rather than silently changing a locked prediction. Missing
+or unverifiable feeds show an unavailable message instead of fabricated results.
+The archive and final-score reads share 15-minute server caches.
+
+After the code is pushed to `main`, open GitHub's
+**Actions → Record default predictions → Run workflow** to start it immediately,
+or wait for the hourly schedule. The workflow creates the data-only branch on
+its first successful save and writes only that branch. Its job requests
+`contents: write` through the standard GitHub Actions token; no personal access
+token or sports API secret is needed. Check the Actions run if recording fails
+or repository rules block the history-branch write. Local workflow checks cover
+first and later history-branch writes against a temporary Git remote; check the
+actual Actions run to confirm production recording.
+
+GitHub documents that scheduled runs may be delayed or dropped, and public
+repository schedules can be disabled after 60 days without repository activity.
+Check Actions for failures or a disabled schedule. See the
+[official schedule limitations](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+History begins when recording is enabled; older games will not be backfilled.
+Deleting the repository/history branch would remove the hosted archive, so keep
+a clone or use the Results JSON download if you want an additional backup.
 
 ## Loading speed and credits
 
@@ -216,7 +272,11 @@ PrizePicks is listed, but actual NFL/category coverage depends on the account.
 | `player_model.py` | Player averages, opponent adjustments, yard/count distributions and lean thresholds. |
 | `defense_roles.py` | Infer regular defensive roles from snap shares and apply bounded injury assumptions. |
 | `schedule.py` | Season/week grouping, game states and kickoff locks. |
-| `settings.py` | Official venue/roof/weather, current injury reports and optional scenario controls. |
+| `forecast.py` | Shared venue/weather defaults and scoring used by the app and recorder. |
+| `settings.py` | Current injury reports and optional scenario controls. |
+| `prediction_archive.py` | Validate/save pregame JSON records and compare them with final scores. |
+| `record_predictions.py` | Small command-line entry point used by the scheduled workflow. |
+| `results_ui.py` | Read-only archive, final scores, comparison table and accuracy metrics. |
 | `data.py` | Public source downloads, fresh disk snapshots, time zones and forecasts. |
 | `odds.py` | Server-only authentication, event matching, quota handling and real quote parsing. |
 | `assets.py` | Small source-backed portraits, fallback image sources and bounded image caching. |
@@ -239,7 +299,7 @@ Playoff winner probabilities do not add a tie outcome.
 
 Evaluation walks through the current regular season a whole week at a time.
 Both teams need at least three earlier games. The entire week is predicted
-before its results enter training history. Model Results reports winner accuracy,
+before its results enter training history. Development backtest reports winner accuracy,
 the always-home baseline, score error and Brier score. These development results
 are not an untouched future test. Changing the default window is not evidence
 that future prediction accuracy improved.
@@ -346,7 +406,12 @@ python -m pytest -q
 Tests use documented, real source subsets in `tests/fixtures`, never app fallback
 stats or fabricated live lines. They cover time/week boundaries, locks, missing
 feeds, scenario defaults/reset, model math, selected-game persistence, caching
-and rate limits. Browser checks cover local carousel browsing, explicit selection,
-player-line category changes, keyboard access and responsive layout.
+and rate limits. Archive checks cover pregame-only writes, cutoff boundaries,
+round-trip records, reschedules, ties, missing history, read-only Results and
+workflow execution against a disposable local Git remote. They use controlled
+test clocks and source-derived fixtures; these test records are not historical
+predictions and are never shipped in the app. Browser checks cover local carousel
+browsing, explicit selection, player-line category changes, keyboard access and
+responsive layout, plus Results navigation and missing-history/outage states.
 Testing the authenticated live odds feed still needs a privately configured key;
 no user key is required for the offline checks.

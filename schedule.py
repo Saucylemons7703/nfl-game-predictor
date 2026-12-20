@@ -20,11 +20,11 @@ def game_state(game, now):
         return "Cancelled"
     if status == "postponed":
         return "Postponed"
+    if status in ("in_progress", "live"):
+        return "Live"
     scores = text(game.get("home_score")) and text(game.get("away_score"))
     if scores and game.get("kickoff") and game["kickoff"] <= now:
         return "Final"
-    if status in ("in_progress", "live"):
-        return "Live"
     if game.get("kickoff") is None:
         return "Time TBA"
     if game["kickoff"] <= now:

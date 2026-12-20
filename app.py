@@ -12,6 +12,8 @@ import streamlit as st
 import assets
 import carousel
 import data
+import forecast
+import results_ui
 import model
 import prop_ui
 import schedule
@@ -159,6 +161,13 @@ with preferences:
         if st.button("Check updates", key="check_updates"):
             st.rerun()
 
+view = st.segmented_control("View", ["Matchups", "Results"], default="Matchups", key="page_view") or "Matchups"
+if view == "Results":
+    results_ui.render(season, display_zone)
+    check_clock()
+    st.stop()
+
+
 try:
     with st.spinner("Getting the season's latest available data…"):
         sources = get_sources(season)
@@ -253,14 +262,12 @@ if locked:
     saved = st.session_state.get("pregame_snapshots", {}).get(chosen["game_id"])
     if saved:
         p = saved["prediction"]
-        st.write(f"Saved pregame estimate: **{saved['away']} {p['first_score']:.1f} · {saved['home']} {p['second_score']:.1f}**")
-        st.caption("Saved " + timestamp(saved["saved_at"], display_zone))
+        st.write(f"Session simulation: **{saved['away']} {p['first_score']:.1f} · {saved['home']} {p['second_score']:.1f}**")
+        st.caption("Saved " + timestamp(saved["saved_at"], display_zone) + ". The Results view tracks archived default predictions separately.")
 elif any(profile is None for profile in profiles):
     st.info("Both teams need completed games this season before this model can estimate the matchup.")
 else:
-    away_offense, away_defense, home_offense, home_defense = config["impacts"]
-    prediction = model.predict(*profiles, config["home_side"], config["conditions"], away_offense, home_offense,
-                               evaluation["margin_sd"], away_defense, home_defense)
+    prediction = forecast.calculate(profiles, config, evaluation["margin_sd"])
     show_scoreboard(away, home, profiles, prediction, config, chosen)
     reports = [data.report_for_team(sources["injuries"]["rows"], team, season, week) for team in (away, home)]
     injuries_label = f"{len(config['unavailable'])} unavailable" if all(reports) else "Report coverage incomplete"
@@ -289,7 +296,7 @@ else:
                 st.caption("Kickoff forecast: " + timestamp(config["forecast"]["forecast_hour"], display_zone))
             st.caption("Weather adjustments are initial assumptions; the base-model backtest does not validate them.")
 
-# Player Lines stay visible. Only a new game/category/source or Refresh loads odds.
+# Player Lines stay visible; paid lines load only on an explicit button click.
 if chosen:
     with st.container(key="player_lines_section", border=True):
         st.markdown("#### Player Lines")
@@ -327,7 +334,7 @@ with st.expander("How close could this game be?", key="outcomes", on_change="rer
             st.html('<div class="outcome-chart">' + "".join(bars) + '</div>')
             st.caption("Share of 10,000 model-simulated games · more simulations reduce sampling noise, not model error")
 
-with st.expander("Model results", key="model_results", on_change="rerun") as results:
+with st.expander("Development backtest", key="model_results", on_change="rerun") as results:
     if results.open:
         st.write(f"{season} regular season · {config['window_label']} · each game predicted from earlier weeks only")
         if evaluation["games"]:

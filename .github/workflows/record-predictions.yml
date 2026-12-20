@@ -1,0 +1,66 @@
+name: Record default predictions
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: default-prediction-history
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          path: app
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r app/requirements.txt
+      - name: Find the history branch
+        id: history
+        working-directory: app
+        shell: bash
+        run: |
+          if git ls-remote --exit-code --heads origin refs/heads/prediction-history > /dev/null; then
+            echo "ref=prediction-history" >> "$GITHUB_OUTPUT"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            if [ "$status" -ne 2 ]; then exit "$status"; fi
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ steps.history.outputs.ref }}
+          path: history
+      - name: Initialize the data-only branch when needed
+        if: steps.history.outputs.exists == 'false'
+        working-directory: history
+        run: |
+          git checkout --orphan prediction-history
+          git rm -r -f --ignore-unmatch .
+      - name: Save eligible pregame forecasts
+        run: python app/record_predictions.py --archive-dir history --model-version "$GITHUB_SHA"
+      - name: Publish only the history branch
+        working-directory: history
+        shell: bash
+        run: |
+          if [ ! -d predictions ]; then exit 0; fi
+          git add -- predictions
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Record default pregame predictions"
+          git push origin HEAD:refs/heads/prediction-history
