@@ -115,3 +115,45 @@ button:focus-visible { outline:2px solid #93c5fd !important; outline-offset:3px;
 @media(max-width:600px) { .credit-strip { gap:14px 20px; padding:15px; } .credit-strip > div { flex:1 1 calc(50% - 10px); min-width:0; } .credit-strip > div:last-child { flex-basis:100%; } .credit-strip small { font-size:8px; letter-spacing:.6px; } .credit-strip strong { font-size:26px; } .credit-strip b { margin:6px 0; } }
 @media(max-width:600px) { .block-container { padding:1.2rem .9rem; } .brand h1 { font-size:29px; } .scoreboard { padding:19px 16px 16px; border-radius:16px; } .scores strong { font-size:37px; letter-spacing:-1.3px; } .scores { gap:9px; } .team-logo { width:58px; height:55px; } .team-block h2 { font-size:12px; } .score-grid { gap:6px; grid-template-columns:1fr 1.2fr 1fr; } .record { font-size:10px; } .board-top { font-size:8px; letter-spacing:.8px; } .score-summary { gap:24px; font-size:12px; } .prob-label span:nth-child(2) { display:none; } .conditions-strip { padding:13px 15px; } .section-label span { display:block; margin:6px 0 0; } .outcome-row { grid-template-columns:102px 1fr 45px; gap:8px; font-size:10px; } .outcome-teams > span { font-size:11px; } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; animation:none !important; } }
+
+/* Finished-game recaps reuse the matchup scoreboard and source-backed images. */
+.recap-scoreboard { padding:22px 32px 18px; margin-top:15px; }
+.recap-scoreboard .board-top { margin-bottom:17px; }
+.recap-scoreboard .scores strong { font-size:84px; letter-spacing:-3px; }
+.recap-scoreboard .team-logo { width:108px; height:82px; }
+.recap-scoreboard .team-block h2 { margin-top:9px; }
+.recap-final { color:#8ee1bb; letter-spacing:1.4px; }
+.recap-venue-label { color:#9eafc5; font-size:9px; letter-spacing:1.7px; }
+.recap-finish { display:flex; justify-content:center; gap:12px; margin:21px 0 10px; }
+.recap-finish span { color:#d2dfee; font-size:11px; border:1px solid #ffffff1b; background:#0b112a35; padding:6px 12px; border-radius:20px; }
+.recap-stats { padding:21px 26px 14px; background:linear-gradient(120deg,#14243680,#1b203480); border:1px solid #ffffff1a; border-radius:16px; margin:3px 0 18px; }
+.recap-stats-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; }
+.recap-stats-head b { font-size:14px; letter-spacing:1px; }
+.recap-stats-head > span { color:#91a9c3; font-size:9px; letter-spacing:2px; }
+.recap-stat-row { padding:11px 0; }
+.recap-stat-row > div:first-child { display:grid; grid-template-columns:70px 1fr 70px; align-items:center; }
+.recap-stat-row strong { font-size:21px; font-weight:650; font-variant-numeric:tabular-nums; }
+.recap-stat-row strong:last-child { text-align:right; }
+.recap-stat-row > div > span { text-align:center; color:#b8c8db; font-size:12px; }
+.recap-stat-track { display:flex; height:4px; overflow:hidden; border-radius:4px; background:color-mix(in srgb,var(--home) 65%,#25324a); margin-top:9px; }
+.recap-stat-track > span { background:color-mix(in srgb,var(--away) 75%,#b8bec5); border-right:3px solid #131b2c; }
+.recap-stats > p { color:#8299b4; font-size:10px; margin:8px 0 0; line-height:1.6; }
+.recap-leaders { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; margin:13px 0 18px; }
+.recap-team-heading { display:flex; align-items:center; gap:9px; padding:4px 2px 12px; }
+.recap-team-heading i { width:5px; height:23px; border-radius:3px; background:var(--team); }
+.recap-team-heading h4 { margin:0; padding:0; font-size:16px !important; }
+.recap-team-heading > span { margin-left:auto; font-size:10px; color:#8da3bf; letter-spacing:1px; }
+.recap-player { display:flex; gap:15px; align-items:center; min-height:155px; padding:13px 17px 13px 10px; border:1px solid color-mix(in srgb,var(--team) 32%,#2a374a); border-radius:14px; margin-bottom:12px; background:radial-gradient(ellipse at 0% 80%,color-mix(in srgb,var(--team) 24%,transparent),transparent 70%),linear-gradient(130deg,#1b2739,#141c2c); overflow:hidden; }
+.recap-photo { flex:0 0 118px; display:flex; align-items:end; justify-content:center; align-self:stretch; overflow:hidden; border-radius:10px; background:radial-gradient(ellipse at bottom,color-mix(in srgb,var(--team) 25%,transparent),transparent 70%); }
+.recap-headshot { width:118px; height:135px; object-fit:cover; object-position:center bottom; }
+.recap-no-photo { display:flex; align-items:center; justify-content:center; width:80px; height:100px; color:#c6d4e6; font-size:25px; }
+.recap-player-body { min-width:0; flex:1; }
+.recap-position { display:block; color:#91a9c3; font-size:9px; letter-spacing:1px; margin-bottom:4px; }
+.recap-player h3 { font-size:18px; letter-spacing:-.4px; line-height:1.2; font-weight:650; padding:0; margin:0 0 12px; overflow-wrap:anywhere; }
+.recap-player-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.recap-player-stats strong { display:block; font-size:24px; line-height:1.15; font-weight:700; font-variant-numeric:tabular-nums; }
+.recap-player-stats span { display:block; margin-top:5px; color:#8ea6c2; font-size:8px; letter-spacing:.6px; }
+.recap-player p { font-size:10px; color:#a0b5cf; margin:11px 0 0; line-height:1.5; }
+.recap-coverage { font-size:12px; color:#9eafc5; padding:12px; }
+@media(max-width:950px) { .recap-player { gap:9px; padding-right:12px; } .recap-photo { flex-basis:85px; } .recap-headshot { width:85px; } .recap-player h3 { font-size:16px; } .recap-player-stats strong { font-size:21px; } }
+@media(max-width:700px) { .recap-leaders { grid-template-columns:1fr; gap:13px; } .recap-photo { flex-basis:105px; } .recap-headshot { width:105px; } .recap-scoreboard { padding:18px 15px 16px; } .recap-scoreboard .scores strong { font-size:51px; letter-spacing:-1.6px; } .recap-scoreboard .team-logo { width:66px; height:60px; } .recap-scoreboard .team-block h2 { font-size:12px; } .recap-player h3 { font-size:18px; } .recap-stats { padding:18px 17px 13px; } .recap-stat-row > div:first-child { grid-template-columns:55px 1fr 55px; } .recap-stat-row strong { font-size:19px; } }

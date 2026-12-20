@@ -161,7 +161,9 @@ with preferences:
         if st.button("Check updates", key="check_updates"):
             st.rerun()
 
-view = st.segmented_control("View", ["Matchups", "Results"], default="Matchups", key="page_view") or "Matchups"
+initial_view = "Results" if st.query_params.get("view") == "results" else "Matchups"
+view = st.segmented_control("View", ["Matchups", "Results"], default=initial_view,
+    key="page_view", on_change=results_ui.change_view) or "Matchups"
 if view == "Results":
     results_ui.render(season, display_zone)
     check_clock()

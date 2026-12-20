@@ -1,5 +1,13 @@
 # Real source snapshots
 
+`recap_games.csv`, `recap_teams.csv` and `recap_players.csv` are source-derived
+subsets retrieved on 20 December 2026 for SF/LAC, SEA/PHI and CHI/BUF in Week 15.
+They use the schedule, weekly team-stats and weekly player-stats URLs listed
+below. Downloaded values are preserved, including negative sack-loss yards,
+fractional defensive sacks, final scores and each player's team in that game.
+The recap clock is fixed after those games. These are completed-game box-score
+fixtures, not reconstructed pregame forecasts or app fallback data.
+
 These CSV subsets were copied on 19 December 2026 from the project's downloaded
 nflverse release files. They are fixed test inputs, never a fallback for the app.
 Original column values are preserved; irrelevant columns and rows were removed.

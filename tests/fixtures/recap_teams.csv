@@ -1,0 +1,7 @@
+season,week,season_type,game_id,team,passing_yards,sack_yards_lost,rushing_yards,passing_interceptions,fumbles_lost_total
+2026,15,REG,2026_15_CHI_BUF,BUF,296,-21,169,1,0
+2026,15,REG,2026_15_CHI_BUF,CHI,391,-41,115,0,0
+2026,15,REG,2026_15_SF_LAC,LAC,291,-30,58,0,2
+2026,15,REG,2026_15_SEA_PHI,PHI,254,-23,132,1,0
+2026,15,REG,2026_15_SEA_PHI,SEA,221,-17,128,0,0
+2026,15,REG,2026_15_SF_LAC,SF,327,-14,121,1,1

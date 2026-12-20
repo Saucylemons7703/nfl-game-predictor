@@ -1,0 +1,4 @@
+game_id,season,game_type,week,gameday,gametime,away_team,home_team,away_score,home_score,overtime,stadium,location
+2026_15_SF_LAC,2026,REG,15,2026-12-17,20:15,SF,LAC,31.0,21.0,0.0,SoFi Stadium,Home
+2026_15_SEA_PHI,2026,REG,15,2026-12-19,17:00,SEA,PHI,25.0,17.0,0.0,Lincoln Financial Field,Home
+2026_15_CHI_BUF,2026,REG,15,2026-12-19,20:20,CHI,BUF,28.0,34.0,0.0,Highmark Stadium,Home

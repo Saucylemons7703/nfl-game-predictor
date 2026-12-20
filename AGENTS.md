@@ -66,6 +66,14 @@ before changing a subdirectory.
   final 24 hours with a two-minute cutoff buffer; schedules are best-effort.
   The user has now authorized publishing and activating this milestone.
   Further prediction types or modeling changes still need separate discussion.
+- Approved recap milestone: completed Results rows link to a finished-game page
+  using the existing matchup graphics, actual final points, net passing/rushing
+  yards, total offense and turnovers. An Offense/Defense toggle shows up to three
+  real players from each team, with portraits and role-relevant box-score stats.
+  Match player identity/team to that game's stat rows, not today's roster. Recaps
+  work without a saved prediction or a working archive; never invent missing stats.
+  Keep highlight selection simple and explained. The user reviewed the local
+  visual concept and authorized publishing this recap milestone.
 - The user has completed UCSC CSE 30. Prefer readable functions, loops, lists and
   dictionaries. Explain unfamiliar libraries and separate model logic from UI
   and data access. Explain advanced stack tradeoffs before introducing them.

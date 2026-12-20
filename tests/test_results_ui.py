@@ -56,6 +56,10 @@ def test_no_archive_shows_no_accuracy_and_no_backfill(monkeypatch, feeds):
     assert all(item.value == '—' for item in app.metric)
     assert all(app.dataframe[0].value['Predicted score'] == '—')
     assert any('No prediction archive' in item.value for item in app.info)
+    table = app.dataframe[0].value
+    final = table[table['Matchup (away @ home)'] == 'SF @ LAC'].iloc[0]
+    assert 'game=2026_15_SF_LAC' in final['Game recap']
+    assert table[table['Result'] == 'Upcoming']['Game recap'].isna().all()
     st.cache_data.clear()
 
 
@@ -63,5 +67,10 @@ def test_unreachable_archive_does_not_falsely_label_games_not_recorded(monkeypat
     app = setup(monkeypatch, feeds, None, error='Archive transport failed').run(timeout=20)
     assert not app.exception
     assert app.warning[0].value == 'Archive transport failed'
-    assert not app.metric and not app.dataframe
+    assert not app.metric
+    table = app.dataframe[0].value
+    final = table[table['Matchup (away @ home)'] == 'SF @ LAC'].iloc[0]
+    assert final['Result'] == 'Prediction archive unavailable'
+    assert final['Game recap']
+    assert 'Not recorded' not in set(table['Result'])
     st.cache_data.clear()

@@ -137,6 +137,27 @@ server-side secret settings.
   scores, the winner pick, winner accuracy, average score error per team and
   total-points error. Saved times, kickoff times and the model commit are
   available below the table, along with the original JSON download.
+  Completed games have a **View game →** link opening a recap with the actual
+  final score, team statistics and an **Offense / Defense** toggle. Each side
+  shows up to three players per team, their real portraits when available and
+  role-specific statlines. Back to results retains the original season/week.
+  Recaps are available even without an archived prediction or during an archive
+  outage. An upcoming, live, cancelled or unconfirmed game cannot open a final recap.
+
+Recap team totals use net passing yards (passing yards minus sack losses) plus
+rushing yards. Turnovers are interceptions thrown plus fumbles lost; zero is a
+reported zero, while missing data stays unavailable. Full-game stats include
+overtime and can change after source corrections. Detailed team/player stats
+can arrive after a final score, in which case the page says they are updating.
+
+Player highlights use simple display rules: the leading passer plus two other
+players with the most combined rushing/receiving yards on offense; takeaways,
+then sacks, then combined tackles on defense. A player appears once per team.
+These rules select highlights, not measured player grades. Player identities,
+positions and team affiliations come from that game's weekly stats rather than
+today's roster. Fewer than three valid players produces a coverage message.
+Only the visible side's six portraits are requested. Recaps use cached public
+box-score/metadata feeds, with no betting-odds calls or new paid data service.
 
 Missing weather, roof information, reports or statistics are explicitly labeled.
 Manual weather defaults are scenario inputs, not a fabricated forecast. Current
@@ -277,6 +298,8 @@ PrizePicks is listed, but actual NFL/category coverage depends on the account.
 | `prediction_archive.py` | Validate/save pregame JSON records and compare them with final scores. |
 | `record_predictions.py` | Small command-line entry point used by the scheduled workflow. |
 | `results_ui.py` | Read-only archive, final scores, comparison table and accuracy metrics. |
+| `game_recap.py` | Actual team totals, game-specific player identities and simple highlight selection. |
+| `recap_ui.py` | Final-score graphic, actual stat comparisons and offense/defense player cards. |
 | `data.py` | Public source downloads, fresh disk snapshots, time zones and forecasts. |
 | `odds.py` | Server-only authentication, event matching, quota handling and real quote parsing. |
 | `assets.py` | Small source-backed portraits, fallback image sources and bounded image caching. |
