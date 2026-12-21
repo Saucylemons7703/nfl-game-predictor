@@ -1605,15 +1605,15 @@
         "conditions": {
           "indoor": false,
           "precipitation": "Dry",
-          "temperature": 56,
-          "wind": 22
+          "temperature": 54,
+          "wind": 21
         },
         "forecast": {
-          "fetched_at": "2026-12-21T15:23:23.343815+00:00",
+          "fetched_at": "2026-12-21T23:02:25.182084+00:00",
           "forecast_hour": "2026-12-22T01:00:00+00:00",
           "precipitation": "Dry",
-          "temperature": 56,
-          "wind": 22
+          "temperature": 54,
+          "wind": 21
         },
         "home_side": "second",
         "impacts": [
@@ -1682,71 +1682,71 @@
           "indoor": false,
           "name": "GEHA Field at Arrowhead Stadium"
         },
-        "weather_label": "56\u00b0F \u00b7 22 mph \u00b7 Dry",
+        "weather_label": "54\u00b0F \u00b7 21 mph \u00b7 Dry",
         "window": 0
       },
       "kind": "default",
       "model_version": "5bf3f2ffc48aef3226f0cfe4ecab93d0da253674",
       "prediction": {
-        "first_probability": 0.32964545844010384,
-        "first_score": 17.767400000000002,
-        "margin": -5.503830769230767,
+        "first_probability": 0.32909724605723545,
+        "first_score": 17.82845,
+        "margin": -5.522742307692308,
         "margin_sd": 12.483388532399145,
         "projections": [
           {
-            "passing": 204.2670769230769,
+            "passing": 205.58776923076923,
             "rushing": 110.46153846153845,
             "turnovers": 1.5
           },
           {
-            "passing": 238.0676923076923,
+            "passing": 239.60692307692307,
             "rushing": 115.15384615384616,
             "turnovers": 1.1153846153846154
           }
         ],
-        "second_score": 23.27123076923077
+        "second_score": 23.35119230769231
       },
-      "saved_at": "2026-12-21T15:23:23.353610+00:00",
+      "saved_at": "2026-12-21T23:02:25.192406+00:00",
       "sources": {
         "games": {
           "error": null,
-          "fetched_at": "2026-12-21T15:23:22.924537+00:00",
-          "updated_at": "2026-12-21T15:16:02+00:00",
+          "fetched_at": "2026-12-21T23:02:23.731386+00:00",
+          "updated_at": "2026-12-21T22:45:53+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
         },
         "injuries": {
           "error": null,
-          "fetched_at": "2026-12-21T15:23:22.676894+00:00",
-          "updated_at": "2026-12-21T07:01:23+00:00",
+          "fetched_at": "2026-12-21T23:02:23.943134+00:00",
+          "updated_at": "2026-12-21T17:01:24+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2026.csv"
         },
         "players": {
           "error": null,
-          "fetched_at": "2026-12-21T15:23:23.121371+00:00",
+          "fetched_at": "2026-12-21T23:02:24.012772+00:00",
           "updated_at": "2026-12-21T10:02:42+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2026.csv"
         },
         "rosters": {
           "error": null,
-          "fetched_at": "2026-12-21T15:23:23.051562+00:00",
-          "updated_at": "2026-12-21T07:02:54+00:00",
+          "fetched_at": "2026-12-21T23:02:23.861127+00:00",
+          "updated_at": "2026-12-21T17:02:48+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv"
         },
         "stadiums": {
           "error": null,
-          "fetched_at": "2026-12-21T15:23:22.547216+00:00",
+          "fetched_at": "2026-12-21T23:02:23.367965+00:00",
           "updated_at": null,
           "url": "https://raw.githubusercontent.com/greerreNFL/Stadiums/main/data/stadiums.csv"
         },
         "stats": {
           "error": null,
-          "fetched_at": "2026-12-21T15:23:22.706696+00:00",
+          "fetched_at": "2026-12-21T23:02:25.125430+00:00",
           "updated_at": "2026-12-21T10:02:38+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2026.csv"
         },
         "teams": {
           "error": null,
-          "fetched_at": "2026-12-21T15:23:22.551577+00:00",
+          "fetched_at": "2026-12-21T23:02:23.363023+00:00",
           "updated_at": null,
           "url": "https://raw.githubusercontent.com/nflverse/nflverse-pbp/master/teams_colors_logos.csv"
         }
