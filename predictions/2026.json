@@ -2067,6 +2067,164 @@
           "url": "https://raw.githubusercontent.com/nflverse/nflverse-pbp/master/teams_colors_logos.csv"
         }
       }
+    },
+    "2026_16_HOU_PHI": {
+      "game": {
+        "away_team": "HOU",
+        "game_id": "2026_16_HOU_PHI",
+        "game_type": "REG",
+        "home_team": "PHI",
+        "kickoff": "2026-12-25T01:15:00+00:00",
+        "season": 2026,
+        "week": 16
+      },
+      "inputs": {
+        "conditions": {
+          "indoor": false,
+          "precipitation": "Rain",
+          "temperature": 56,
+          "wind": 10
+        },
+        "forecast": {
+          "fetched_at": "2026-12-24T01:29:27.936769+00:00",
+          "forecast_hour": "2026-12-25T01:00:00+00:00",
+          "precipitation": "Rain",
+          "temperature": 56,
+          "wind": 10
+        },
+        "home_side": "second",
+        "impacts": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "profiles": [
+          {
+            "allowed": 21.142857142857142,
+            "form": [
+              "W",
+              "W",
+              "L",
+              "L",
+              "L"
+            ],
+            "games": 14,
+            "losses": 9,
+            "passing": 267.57142857142856,
+            "passing_allowed": 229.14285714285714,
+            "rushing": 85.28571428571429,
+            "rushing_allowed": 111.85714285714286,
+            "sample": 14,
+            "scored": 23.142857142857142,
+            "stat_games": 14,
+            "takeaways": 0.8571428571428571,
+            "team": "HOU",
+            "ties": 0,
+            "turnovers": 0.7857142857142857,
+            "wins": 5
+          },
+          {
+            "allowed": 26.142857142857142,
+            "form": [
+              "W",
+              "W",
+              "L",
+              "L",
+              "L"
+            ],
+            "games": 14,
+            "losses": 10,
+            "passing": 195.5,
+            "passing_allowed": 243.85714285714286,
+            "rushing": 92.21428571428571,
+            "rushing_allowed": 132.21428571428572,
+            "sample": 14,
+            "scored": 18.642857142857142,
+            "stat_games": 14,
+            "takeaways": 0.7142857142857143,
+            "team": "PHI",
+            "ties": 0,
+            "turnovers": 1.2142857142857142,
+            "wins": 4
+          }
+        ],
+        "scenario": false,
+        "unavailable": [],
+        "venue": {
+          "id": "PHI00",
+          "indoor": false,
+          "name": "Lincoln Financial Field"
+        },
+        "weather_label": "56\u00b0F \u00b7 10 mph \u00b7 Rain",
+        "window": 0
+      },
+      "kind": "default",
+      "model_version": "5bf3f2ffc48aef3226f0cfe4ecab93d0da253674",
+      "prediction": {
+        "first_probability": 0.5854124554297634,
+        "first_score": 23.122714285714284,
+        "margin": 2.689499999999999,
+        "margin_sd": 12.465258414128668,
+        "projections": [
+          {
+            "passing": 245.4857142857143,
+            "rushing": 108.75,
+            "turnovers": 0.75
+          },
+          {
+            "passing": 203.8285714285714,
+            "rushing": 102.03571428571428,
+            "turnovers": 1.0357142857142856
+          }
+        ],
+        "second_score": 20.433214285714286
+      },
+      "saved_at": "2026-12-24T01:29:27.949277+00:00",
+      "sources": {
+        "games": {
+          "error": null,
+          "fetched_at": "2026-12-24T01:29:27.759943+00:00",
+          "updated_at": "2026-12-24T01:16:04+00:00",
+          "url": "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
+        },
+        "injuries": {
+          "error": null,
+          "fetched_at": "2026-12-24T01:29:27.204689+00:00",
+          "updated_at": "2026-12-23T17:01:32+00:00",
+          "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2026.csv"
+        },
+        "players": {
+          "error": null,
+          "fetched_at": "2026-12-24T01:29:27.472926+00:00",
+          "updated_at": "2026-12-23T10:03:10+00:00",
+          "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2026.csv"
+        },
+        "rosters": {
+          "error": null,
+          "fetched_at": "2026-12-24T01:29:27.327369+00:00",
+          "updated_at": "2026-12-23T17:02:48+00:00",
+          "url": "https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv"
+        },
+        "stadiums": {
+          "error": null,
+          "fetched_at": "2026-12-24T01:29:27.089407+00:00",
+          "updated_at": null,
+          "url": "https://raw.githubusercontent.com/greerreNFL/Stadiums/main/data/stadiums.csv"
+        },
+        "stats": {
+          "error": null,
+          "fetched_at": "2026-12-24T01:29:27.384332+00:00",
+          "updated_at": "2026-12-23T10:03:05+00:00",
+          "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2026.csv"
+        },
+        "teams": {
+          "error": null,
+          "fetched_at": "2026-12-24T01:29:27.025669+00:00",
+          "updated_at": null,
+          "url": "https://raw.githubusercontent.com/nflverse/nflverse-pbp/master/teams_colors_logos.csv"
+        }
+      }
     }
   },
   "schema_version": 1,
