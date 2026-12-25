@@ -2080,18 +2080,9 @@
       },
       "inputs": {
         "conditions": {
-          "indoor": false,
-          "precipitation": "Dry",
-          "temperature": 54,
-          "wind": 7
+          "indoor": false
         },
-        "forecast": {
-          "fetched_at": "2026-12-25T10:34:09.093902+00:00",
-          "forecast_hour": "2026-12-25T21:00:00+00:00",
-          "precipitation": "Dry",
-          "temperature": 54,
-          "wind": 7
-        },
+        "forecast": null,
         "home_side": "second",
         "impacts": [
           0.0,
@@ -2163,7 +2154,7 @@
           "indoor": false,
           "name": "Empower Field at Mile High"
         },
-        "weather_label": "54\u00b0F \u00b7 7 mph \u00b7 Dry",
+        "weather_label": "Kickoff forecast unavailable \u00b7 base estimate",
         "window": 0
       },
       "kind": "default",
@@ -2187,47 +2178,47 @@
         ],
         "second_score": 24.071428571428573
       },
-      "saved_at": "2026-12-25T10:34:09.103942+00:00",
+      "saved_at": "2026-12-25T17:46:27.482266+00:00",
       "sources": {
         "games": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.551363+00:00",
-          "updated_at": "2026-12-25T10:15:57+00:00",
+          "fetched_at": "2026-12-25T17:46:27.295224+00:00",
+          "updated_at": "2026-12-25T17:45:57+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
         },
         "injuries": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.334144+00:00",
-          "updated_at": "2026-12-25T07:01:14+00:00",
+          "fetched_at": "2026-12-25T17:46:26.908551+00:00",
+          "updated_at": "2026-12-25T17:01:24+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2026.csv"
         },
         "players": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.656590+00:00",
+          "fetched_at": "2026-12-25T17:46:27.176050+00:00",
           "updated_at": "2026-12-25T10:02:37+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2026.csv"
         },
         "rosters": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.236409+00:00",
-          "updated_at": "2026-12-25T07:02:26+00:00",
+          "fetched_at": "2026-12-25T17:46:27.437990+00:00",
+          "updated_at": "2026-12-25T17:02:35+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv"
         },
         "stadiums": {
-          "error": null,
-          "fetched_at": "2026-12-25T10:34:08.002096+00:00",
+          "error": "503 Server Error: Backend.max_conn reached for url: https://raw.githubusercontent.com/greerreNFL/Stadiums/main/data/stadiums.csv",
+          "fetched_at": null,
           "updated_at": null,
           "url": "https://raw.githubusercontent.com/greerreNFL/Stadiums/main/data/stadiums.csv"
         },
         "stats": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.064529+00:00",
+          "fetched_at": "2026-12-25T17:46:26.765575+00:00",
           "updated_at": "2026-12-25T10:02:29+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2026.csv"
         },
         "teams": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.347572+00:00",
+          "fetched_at": "2026-12-25T17:46:26.690607+00:00",
           "updated_at": null,
           "url": "https://raw.githubusercontent.com/nflverse/nflverse-pbp/master/teams_colors_logos.csv"
         }
@@ -2245,18 +2236,9 @@
       },
       "inputs": {
         "conditions": {
-          "indoor": false,
-          "precipitation": "Dry",
-          "temperature": 29,
-          "wind": 15
+          "indoor": false
         },
-        "forecast": {
-          "fetched_at": "2026-12-25T10:34:08.888788+00:00",
-          "forecast_hour": "2026-12-25T18:00:00+00:00",
-          "precipitation": "Dry",
-          "temperature": 29,
-          "wind": 15
-        },
+        "forecast": null,
         "home_side": "second",
         "impacts": [
           0.0,
@@ -2329,71 +2311,71 @@
           "indoor": false,
           "name": "Soldier Field"
         },
-        "weather_label": "29\u00b0F \u00b7 15 mph \u00b7 Dry",
+        "weather_label": "Kickoff forecast unavailable \u00b7 base estimate",
         "window": 0
       },
       "kind": "default",
       "model_version": "5bf3f2ffc48aef3226f0cfe4ecab93d0da253674",
       "prediction": {
-        "first_probability": 0.3672712000428282,
-        "first_score": 21.320875000000004,
-        "margin": -4.214999999999996,
+        "first_probability": 0.3651305546215361,
+        "first_score": 21.67857142857143,
+        "margin": -4.285714285714285,
         "margin_sd": 12.430351034367856,
         "projections": [
           {
-            "passing": 253.1007142857143,
+            "passing": 260.92857142857144,
             "rushing": 95.78571428571428,
             "turnovers": 1.4285714285714286
           },
           {
-            "passing": 228.53892857142853,
+            "passing": 235.60714285714283,
             "rushing": 132.39285714285714,
             "turnovers": 1.6785714285714286
           }
         ],
-        "second_score": 25.535875
+        "second_score": 25.964285714285715
       },
-      "saved_at": "2026-12-25T10:34:08.898948+00:00",
+      "saved_at": "2026-12-25T17:46:27.472094+00:00",
       "sources": {
         "games": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.551363+00:00",
-          "updated_at": "2026-12-25T10:15:57+00:00",
+          "fetched_at": "2026-12-25T17:46:27.295224+00:00",
+          "updated_at": "2026-12-25T17:45:57+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
         },
         "injuries": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.334144+00:00",
-          "updated_at": "2026-12-25T07:01:14+00:00",
+          "fetched_at": "2026-12-25T17:46:26.908551+00:00",
+          "updated_at": "2026-12-25T17:01:24+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2026.csv"
         },
         "players": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.656590+00:00",
+          "fetched_at": "2026-12-25T17:46:27.176050+00:00",
           "updated_at": "2026-12-25T10:02:37+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2026.csv"
         },
         "rosters": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.236409+00:00",
-          "updated_at": "2026-12-25T07:02:26+00:00",
+          "fetched_at": "2026-12-25T17:46:27.437990+00:00",
+          "updated_at": "2026-12-25T17:02:35+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv"
         },
         "stadiums": {
-          "error": null,
-          "fetched_at": "2026-12-25T10:34:08.002096+00:00",
+          "error": "503 Server Error: Backend.max_conn reached for url: https://raw.githubusercontent.com/greerreNFL/Stadiums/main/data/stadiums.csv",
+          "fetched_at": null,
           "updated_at": null,
           "url": "https://raw.githubusercontent.com/greerreNFL/Stadiums/main/data/stadiums.csv"
         },
         "stats": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.064529+00:00",
+          "fetched_at": "2026-12-25T17:46:26.765575+00:00",
           "updated_at": "2026-12-25T10:02:29+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2026.csv"
         },
         "teams": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.347572+00:00",
+          "fetched_at": "2026-12-25T17:46:26.690607+00:00",
           "updated_at": null,
           "url": "https://raw.githubusercontent.com/nflverse/nflverse-pbp/master/teams_colors_logos.csv"
         }
@@ -2580,18 +2562,9 @@
       },
       "inputs": {
         "conditions": {
-          "indoor": false,
-          "precipitation": "Dry",
-          "temperature": 44,
-          "wind": 6
+          "indoor": false
         },
-        "forecast": {
-          "fetched_at": "2026-12-25T10:34:09.314227+00:00",
-          "forecast_hour": "2026-12-26T01:00:00+00:00",
-          "precipitation": "Dry",
-          "temperature": 44,
-          "wind": 6
-        },
+        "forecast": null,
         "home_side": "second",
         "impacts": [
           0.0,
@@ -2662,7 +2635,7 @@
           "indoor": false,
           "name": "Lumen Field"
         },
-        "weather_label": "44\u00b0F \u00b7 6 mph \u00b7 Dry",
+        "weather_label": "Kickoff forecast unavailable \u00b7 base estimate",
         "window": 0
       },
       "kind": "default",
@@ -2686,47 +2659,47 @@
         ],
         "second_score": 22.642857142857146
       },
-      "saved_at": "2026-12-25T10:34:09.324366+00:00",
+      "saved_at": "2026-12-25T17:46:27.492237+00:00",
       "sources": {
         "games": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.551363+00:00",
-          "updated_at": "2026-12-25T10:15:57+00:00",
+          "fetched_at": "2026-12-25T17:46:27.295224+00:00",
+          "updated_at": "2026-12-25T17:45:57+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
         },
         "injuries": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.334144+00:00",
-          "updated_at": "2026-12-25T07:01:14+00:00",
+          "fetched_at": "2026-12-25T17:46:26.908551+00:00",
+          "updated_at": "2026-12-25T17:01:24+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2026.csv"
         },
         "players": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.656590+00:00",
+          "fetched_at": "2026-12-25T17:46:27.176050+00:00",
           "updated_at": "2026-12-25T10:02:37+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2026.csv"
         },
         "rosters": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.236409+00:00",
-          "updated_at": "2026-12-25T07:02:26+00:00",
+          "fetched_at": "2026-12-25T17:46:27.437990+00:00",
+          "updated_at": "2026-12-25T17:02:35+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv"
         },
         "stadiums": {
-          "error": null,
-          "fetched_at": "2026-12-25T10:34:08.002096+00:00",
+          "error": "503 Server Error: Backend.max_conn reached for url: https://raw.githubusercontent.com/greerreNFL/Stadiums/main/data/stadiums.csv",
+          "fetched_at": null,
           "updated_at": null,
           "url": "https://raw.githubusercontent.com/greerreNFL/Stadiums/main/data/stadiums.csv"
         },
         "stats": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.064529+00:00",
+          "fetched_at": "2026-12-25T17:46:26.765575+00:00",
           "updated_at": "2026-12-25T10:02:29+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2026.csv"
         },
         "teams": {
           "error": null,
-          "fetched_at": "2026-12-25T10:34:08.347572+00:00",
+          "fetched_at": "2026-12-25T17:46:26.690607+00:00",
           "updated_at": null,
           "url": "https://raw.githubusercontent.com/nflverse/nflverse-pbp/master/teams_colors_logos.csv"
         }
