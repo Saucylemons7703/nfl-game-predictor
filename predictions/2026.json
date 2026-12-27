@@ -3273,10 +3273,10 @@
       "kind": "default",
       "model_version": "5bf3f2ffc48aef3226f0cfe4ecab93d0da253674",
       "prediction": {
-        "first_probability": 0.6093766356920212,
+        "first_probability": 0.6075968789635515,
         "first_score": 27.32142857142857,
         "margin": 3.428571428571427,
-        "margin_sd": 12.346549701589442,
+        "margin_sd": 12.556059154001613,
         "projections": [
           {
             "passing": 238.32142857142856,
@@ -3291,47 +3291,47 @@
         ],
         "second_score": 23.892857142857142
       },
-      "saved_at": "2026-12-27T19:48:22.877728+00:00",
+      "saved_at": "2026-12-27T23:55:04.999259+00:00",
       "sources": {
         "games": {
           "error": null,
-          "fetched_at": "2026-12-27T19:48:22.705089+00:00",
-          "updated_at": "2026-12-27T19:36:04+00:00",
+          "fetched_at": "2026-12-27T23:55:04.811797+00:00",
+          "updated_at": "2026-12-27T23:46:11+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
         },
         "injuries": {
           "error": null,
-          "fetched_at": "2026-12-27T19:48:22.296247+00:00",
+          "fetched_at": "2026-12-27T23:55:04.470375+00:00",
           "updated_at": "2026-12-27T17:01:15+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2026.csv"
         },
         "players": {
           "error": null,
-          "fetched_at": "2026-12-27T19:48:22.466299+00:00",
-          "updated_at": "2026-12-27T10:02:45+00:00",
+          "fetched_at": "2026-12-27T23:55:04.948423+00:00",
+          "updated_at": "2026-12-27T22:02:41+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2026.csv"
         },
         "rosters": {
           "error": null,
-          "fetched_at": "2026-12-27T19:48:22.382998+00:00",
+          "fetched_at": "2026-12-27T23:55:04.588230+00:00",
           "updated_at": "2026-12-27T17:02:31+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv"
         },
         "stadiums": {
           "error": null,
-          "fetched_at": "2026-12-27T19:48:22.050555+00:00",
+          "fetched_at": "2026-12-27T23:55:04.371194+00:00",
           "updated_at": null,
           "url": "https://raw.githubusercontent.com/greerreNFL/Stadiums/main/data/stadiums.csv"
         },
         "stats": {
           "error": null,
-          "fetched_at": "2026-12-27T19:48:22.200153+00:00",
-          "updated_at": "2026-12-27T10:02:40+00:00",
+          "fetched_at": "2026-12-27T23:55:04.878218+00:00",
+          "updated_at": "2026-12-27T22:02:37+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2026.csv"
         },
         "teams": {
           "error": null,
-          "fetched_at": "2026-12-27T19:48:22.131491+00:00",
+          "fetched_at": "2026-12-27T23:55:04.343782+00:00",
           "updated_at": null,
           "url": "https://raw.githubusercontent.com/nflverse/nflverse-pbp/master/teams_colors_logos.csv"
         }
