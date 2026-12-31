@@ -4629,15 +4629,15 @@
         "conditions": {
           "indoor": false,
           "precipitation": "Dry",
-          "temperature": 33,
-          "wind": 4
+          "temperature": 31,
+          "wind": 3
         },
         "forecast": {
-          "fetched_at": "2026-12-31T02:43:11.227144+00:00",
+          "fetched_at": "2026-12-31T10:56:15.004940+00:00",
           "forecast_hour": "2027-01-01T01:00:00+00:00",
           "precipitation": "Dry",
-          "temperature": 33,
-          "wind": 4
+          "temperature": 31,
+          "wind": 3
         },
         "home_side": "second",
         "impacts": [
@@ -4697,13 +4697,23 @@
           }
         ],
         "scenario": false,
-        "unavailable": [],
+        "unavailable": [
+          "00-0032965",
+          "00-0033281",
+          "00-0033548",
+          "00-0035702",
+          "00-0037743",
+          "00-0038038",
+          "00-0039313",
+          "00-0039752",
+          "00-0040756"
+        ],
         "venue": {
           "id": "CIN00",
           "indoor": false,
           "name": "Paycor Stadium"
         },
-        "weather_label": "33\u00b0F \u00b7 4 mph \u00b7 Dry",
+        "weather_label": "31\u00b0F \u00b7 3 mph \u00b7 Dry",
         "window": 0
       },
       "kind": "default",
@@ -4727,47 +4737,47 @@
         ],
         "second_score": 27.8
       },
-      "saved_at": "2026-12-31T02:43:11.240631+00:00",
+      "saved_at": "2026-12-31T10:56:15.013175+00:00",
       "sources": {
         "games": {
           "error": null,
-          "fetched_at": "2026-12-31T02:43:10.624674+00:00",
-          "updated_at": "2026-12-31T02:36:04+00:00",
+          "fetched_at": "2026-12-31T10:56:14.691493+00:00",
+          "updated_at": "2026-12-31T10:16:12+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
         },
         "injuries": {
           "error": null,
-          "fetched_at": "2026-12-31T02:43:10.957160+00:00",
-          "updated_at": "2026-12-30T17:01:15+00:00",
+          "fetched_at": "2026-12-31T10:56:14.814846+00:00",
+          "updated_at": "2026-12-31T07:01:37+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2026.csv"
         },
         "players": {
           "error": null,
-          "fetched_at": "2026-12-31T02:43:11.036749+00:00",
-          "updated_at": "2026-12-30T10:03:17+00:00",
+          "fetched_at": "2026-12-31T10:56:14.864482+00:00",
+          "updated_at": "2026-12-31T10:02:26+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2026.csv"
         },
         "rosters": {
           "error": null,
-          "fetched_at": "2026-12-31T02:43:10.843516+00:00",
-          "updated_at": "2026-12-30T17:04:14+00:00",
+          "fetched_at": "2026-12-31T10:56:14.512840+00:00",
+          "updated_at": "2026-12-31T07:02:36+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv"
         },
         "stadiums": {
           "error": null,
-          "fetched_at": "2026-12-31T02:43:10.259853+00:00",
+          "fetched_at": "2026-12-31T10:56:14.419328+00:00",
           "updated_at": null,
           "url": "https://raw.githubusercontent.com/greerreNFL/Stadiums/main/data/stadiums.csv"
         },
         "stats": {
           "error": null,
-          "fetched_at": "2026-12-31T02:43:10.721813+00:00",
-          "updated_at": "2026-12-30T10:03:13+00:00",
+          "fetched_at": "2026-12-31T10:56:14.739571+00:00",
+          "updated_at": "2026-12-31T10:02:23+00:00",
           "url": "https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2026.csv"
         },
         "teams": {
           "error": null,
-          "fetched_at": "2026-12-31T02:43:10.238899+00:00",
+          "fetched_at": "2026-12-31T10:56:14.415398+00:00",
           "updated_at": null,
           "url": "https://raw.githubusercontent.com/nflverse/nflverse-pbp/master/teams_colors_logos.csv"
         }
